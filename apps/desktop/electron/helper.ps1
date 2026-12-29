@@ -170,6 +170,32 @@ namespace Nova {
     public static bool Fullscreen() {
       int s; return SHQueryUserNotificationState(out s) == 0 && (s == 2 || s == 3 || s == 4);
     }
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern bool SystemParametersInfo(uint action, uint p, string value, uint flags);
+    [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW")] static extern bool SystemParametersValue(uint action, uint p, IntPtr value, uint flags);
+    [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW")] static extern bool SystemParametersRead(uint action, uint p, out int value, uint flags);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr LoadImage(IntPtr module, string name, uint type, int w, int h, uint flags);
+    [DllImport("user32.dll")] static extern bool SetSystemCursor(IntPtr cursor, uint id);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string kind, string title);
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] static extern IntPtr SetWindowLongPtr(IntPtr w, int index, IntPtr value);
+    [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr w, IntPtr after, int x, int y, int cx, int cy, uint flags);
+
+    public static bool Wallpaper(string file) { return SystemParametersInfo(20, 0, file, 3); }
+    public static int MouseSpeed() { int v; return SystemParametersRead(112, 0, out v, 0) ? v : 0; }
+    public static void SetMouseSpeed(int v) { SystemParametersValue(113, 0, (IntPtr)v, 3); }
+    /// Arrow and hand, for this session only: Windows' own pointers are not overwritten.
+    public static void Cursor(string file) {
+      foreach (uint id in new uint[] { 32512, 32649 }) {
+        IntPtr c = LoadImage(IntPtr.Zero, file, 2, 0, 0, 0x10);
+        if (c != IntPtr.Zero) SetSystemCursor(c, id); // Windows owns the handle from here on
+      }
+    }
+    public static void ResetCursor() { SystemParametersValue(87, 0, IntPtr.Zero, 0); }
+    /// Belongs to the desktop: under every window, and still there after Win+D.
+    public static void PinToDesktop(long w) {
+      SetWindowLongPtr((IntPtr)w, -8, FindWindow("Progman", null));
+      SetWindowPos((IntPtr)w, (IntPtr)1, 0, 0, 0, 0, 0x13);
+    }
     public static void ThemeChanged() {
       IntPtr r; SendMessageTimeout((IntPtr)0xffff, 0x1A, IntPtr.Zero, "ImmersiveColorSet", 2, 500, out r);
     }
@@ -282,6 +308,25 @@ function Invoke-Command2($c) {
     'mute' { [Nova.Sound]::SetMuted([bool]$c.v) }
     'mic' { [Nova.Sound]::SetMic([bool]$c.v) }
     'app' { [Nova.Sound]::SetApp([int]$c.pid, [double]$c.v) }
+    'watch' { $script:watch = [bool]$c.v }
+    'pin' { [Nova.Shell]::PinToDesktop([long]$c.v) }
+    'speed' { [Nova.Shell]::SetMouseSpeed([int]$c.v) }
+    'cursor' {
+      [Nova.Shell]::ResetCursor()
+      $script:cursor = [bool]$c.path
+      if ($c.path) { [Nova.Shell]::Cursor($c.path) }
+    }
+    'wallpaper' {
+      $ok = $false
+      try {
+        # The picture that was there before NOVA AI's first one can be brought back.
+        $now = (Get-ItemProperty 'HKCU:\Control Panel\Desktop').WallPaper
+        $copy = Join-Path $env:APPDATA 'Microsoft\Windows\Themes\TranscodedWallpaper'
+        if ($c.path -ne $c.backup -and $now -and $now -ne $c.backup -and -not $now.StartsWith($c.folder) -and (Test-Path -LiteralPath $copy)) { Copy-Item -LiteralPath $copy $c.backup -Force }
+        $ok = [Nova.Shell]::Wallpaper($c.path)
+      } catch { Send @{ t = 'log'; text = "wallpaper: $($_.Exception.Message)" } }
+      Send @{ t = 'wallpaper'; ok = $ok }
+    }
     'mixer' { $script:mixer = [bool]$c.v }
     'dark' {
       $light = if ($c.v) { 0 } else { 1 }
@@ -293,12 +338,16 @@ function Invoke-Command2($c) {
 }
 
 [Nova.Input]::Start()
-Send @{ t = 'ready'; media = [bool]$manager }
+$watch = $true
+$cursor = $false
+$speed = try { [Nova.Shell]::MouseSpeed() } catch { 0 }
+Send @{ t = 'ready'; media = [bool]$manager; mouseSpeed = $speed }
 while (-not [Nova.Input]::Closed) {
   $line = $null
   while ([Nova.Input]::Lines.TryDequeue([ref]$line)) {
     try { Invoke-Command2 (ConvertFrom-Json $line) } catch { Send @{ t = 'log'; text = "$line : $($_.Exception.Message)" } }
   }
-  Send-State
-  $null = [Nova.Input]::Arrived.WaitOne($(if ($quiet) { 2000 } else { 1000 }))
+  if ($watch) { Send-State }
+  $null = [Nova.Input]::Arrived.WaitOne($(if (-not $watch) { 60000 } elseif ($quiet) { 2000 } else { 1000 }))
 }
+if ($cursor) { [Nova.Shell]::ResetCursor() }

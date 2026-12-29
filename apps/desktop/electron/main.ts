@@ -15,7 +15,7 @@ let isQuitting = false;
 
 type Lang = 'uz' | 'en' | 'ru';
 /** Kept in step with the renderer, which owns and stores the settings. */
-const shell = { language: 'en' as Lang, privacyMode: false, autoStart: false, clipboardHistory: false, notchEnabled: false, notchHideFullscreen: true };
+const shell = { language: 'en' as Lang, privacyMode: false, autoStart: false, clipboardHistory: false, notchEnabled: false, notchHideFullscreen: true, clockEnabled: false, clockPlace: 'tl', cursorShape: '' };
 
 const TRAY_LABELS: Record<Lang, Record<string, string>> = {
   uz: { open: 'NOVA AI\'ni ochish', voice: 'Ovozli kiritish', screenshot: 'Skrinshot', clipboard: 'Xotira buferi', privacy: 'Maxfiy rejim', settings: 'Sozlamalar', exit: 'Chiqish' },
@@ -132,12 +132,12 @@ function createTray() {
   tray.on('double-click', showWindow);
 }
 
-/** Both windows show the same page; the notch is told apart by its query. */
-const loadPage = (window: BrowserWindow, notch = false) => {
+/** Every window shows the same page; the query says which part of it. */
+const loadPage = (window: BrowserWindow, view = '') => {
   const file = path.resolve(__dirname, '../dist/index.html');
-  const query: Record<string, string> = notch ? { notch: '1' } : {};
+  const query: Record<string, string> = view ? { [view]: '1' } : {};
   if (!process.env.VITE_DEV_SERVER_URL && fs.existsSync(file)) window.loadFile(file, { query });
-  else window.loadURL(`${process.env.VITE_DEV_SERVER_URL ?? 'http://localhost:5173'}${notch ? '?notch=1' : ''}`);
+  else window.loadURL(`${process.env.VITE_DEV_SERVER_URL ?? 'http://localhost:5173'}${view ? `?${view}=1` : ''}`);
 };
 
 function createWindow() {

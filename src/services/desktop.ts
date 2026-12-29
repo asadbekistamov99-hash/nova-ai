@@ -1,6 +1,13 @@
 export interface OcrWord { text: string; x0: number; x1: number; h: number }
 
 interface DesktopApi {
+  look: {
+    info(): Promise<{ mouseSpeed: number; canUndo: boolean }>;
+    wallpaper(jpeg: Uint8Array): Promise<boolean>;
+    restoreWallpaper(): Promise<boolean>;
+    cursor(shape: { size: number; pixels: Uint8Array } | null): Promise<boolean>;
+    mouseSpeed(v: number): void;
+  };
   platform: string;
   captureScreen(): Promise<string>;
   listWindows(): Promise<Array<{ id: string; name: string; image: string }>>;

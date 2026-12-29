@@ -8,7 +8,8 @@
   --n-text: #f1f5f9;
   --n-dim: #93a4bd;
   position: absolute; top: 0; left: 50%; transform: translateX(-50%);
-  overflow: hidden; color: var(--n-text); background: var(--n-bg);
+  overflow: hidden; overflow: clip; /* clip: nothing can scroll the tabs out of sight */
+  color: var(--n-text); background: var(--n-bg);
   border-radius: 0 0 16px 16px; border: 1px solid var(--n-line); border-top: 0;
   transition: width 0.42s cubic-bezier(0.22, 1.25, 0.36, 1), height 0.42s cubic-bezier(0.22, 1.2, 0.36, 1), border-radius 0.3s;
 }
@@ -30,6 +31,7 @@
 .notch .n-btn:hover:not(:disabled) { filter: brightness(1.5); }
 .notch .n-main { background: linear-gradient(90deg, var(--n-accent2), var(--n-accent)); color: #04101f; font-weight: 700; }
 .notch .n-tab { padding: 6px; border-radius: 10px; color: var(--n-dim); }
+.notch .n-section { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 7px; min-width: 52px; font-size: 10px; line-height: 12px; }
 .notch .n-tab:hover { color: var(--n-text); }
 .notch .n-tab[aria-selected='true'] { color: var(--n-accent); background: var(--n-card); }
 .notch .n-input { background: var(--n-card); border: 1px solid transparent; border-radius: 12px; padding: 7px 12px; font-size: 12px; color: var(--n-text); outline: none; min-width: 0; }

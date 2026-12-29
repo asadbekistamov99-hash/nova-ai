@@ -1,19 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Bot, ClipboardList, FolderOpen, Gauge, MicOff, Music, Pin, Settings, Timer as TimerIcon } from 'lucide-react';
+import { Bot, ClipboardList, FolderOpen, Gauge, LayoutGrid, MicOff, Music, Palette, Pin, Settings, Timer as TimerIcon } from 'lucide-react';
 import { CHAT_BUSY } from '../services/chat';
 import { putKept, useKept } from '../services/useAiTask';
 import { useLanguage } from '../stores/useLanguageStore';
 import { useSettings } from '../stores/useSettingsStore';
 import { api, PcState, ShelfFile } from './api';
 import { clock, getFocus, secondsLeft, setFocus, useFocus } from './focus';
-import { AiTab, ClipsTab, FilesTab, FocusTab, HomeTab, SystemTab } from './tabs';
+import { Personalize } from '../look/Personalize';
+import { AiTab, AppsTab, ClipsTab, FilesTab, FocusTab, HomeTab, SystemTab } from './tabs';
 import './notch.css';
 
-type Tab = 'home' | 'ai' | 'files' | 'clips' | 'focus' | 'system';
+type Tab = 'home' | 'ai' | 'apps' | 'look' | 'files' | 'clips' | 'focus' | 'system';
 const TABS: Array<[Tab, typeof Music]> = [
-  ['home', Music], ['ai', Bot], ['files', FolderOpen], ['clips', ClipboardList], ['focus', TimerIcon], ['system', Gauge],
+  ['home', Music], ['ai', Bot], ['apps', LayoutGrid], ['files', FolderOpen], ['clips', ClipboardList], ['focus', TimerIcon], ['system', Gauge], ['look', Palette],
 ];
-const OPEN = { width: 680, height: 304 };
+const OPEN = { width: 740, height: 340 };
 const SHRINK_MS = 460; // a little longer than the CSS transition
 const REST_MS = 130;
 
@@ -33,7 +34,11 @@ const chime = () => {
   setTimeout(() => ctx.close(), 1500);
 };
 
-const typing = () => /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '') && (document.activeElement as HTMLInputElement).type !== 'range';
+/** Something half-written: a question, a task or a note. */
+const typing = () => {
+  const e = document.activeElement as HTMLInputElement | null;
+  return !!e && (e.tagName === 'TEXTAREA' || (e.tagName === 'INPUT' && e.type === 'text')) && !!e.value.trim();
+};
 
 export const Notch: React.FC = () => {
   const { t, language } = useLanguage();
@@ -174,6 +179,15 @@ export const Notch: React.FC = () => {
     return () => clearTimeout(id);
   }, [open, size.width, size.height]);
 
+  // The wheel over the row of sections moves from one to the next.
+  const turned = useRef(0);
+  const wheel = (e: React.WheelEvent) => {
+    if (Math.abs(e.deltaY) < 4 || performance.now() - turned.current < 160) return;
+    turned.current = performance.now();
+    const i = TABS.findIndex(([id]) => id === tab) + Math.sign(e.deltaY);
+    setTab(TABS[(i + TABS.length) % TABS.length][0]);
+  };
+
   const left = timer ? secondsLeft(timer, now) : 0;
   const time = new Date(now).toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit', hour12: false });
 
@@ -207,15 +221,15 @@ export const Notch: React.FC = () => {
       {open && (
         <div className="relative flex flex-col px-4 pt-2 pb-4" style={OPEN}>
           {media && art && <img src={`data:;base64,${art}`} alt="" aria-hidden className="n-glow" />}
-          <div className="flex items-center gap-1 pb-2" role="tablist">
+          <div className="flex items-center gap-0.5 pb-2" role="tablist" onWheel={wheel}>
             {TABS.map(([id, Icon]) => (
-              <button key={id} type="button" role="tab" aria-selected={tab === id} title={t(`notch.tabs.${id}`)} aria-label={t(`notch.tabs.${id}`)} onClick={() => setTab(id)} className="n-tab relative">
-                <Icon className="w-4 h-4" />
-                {id === 'files' && shelf.length > 0 && <span className="absolute -top-0.5 -right-0.5 text-[9px] leading-3 px-1 rounded-full n-main">{shelf.length}</span>}
+              <button key={id} type="button" role="tab" aria-selected={tab === id} title={t(`notch.tabs.${id}`)} onClick={() => setTab(id)} className="n-tab n-section relative">
+                <Icon className="w-4 h-4" /><span>{t(`notch.tabs.${id}`)}</span>
+                {id === 'files' && shelf.length > 0 && <span aria-hidden className="absolute top-0 right-1.5 text-[9px] leading-3 px-1 rounded-full n-main">{shelf.length}</span>}
               </button>
             ))}
-            <span className="flex-1 text-center text-xs n-dim">{t(`notch.tabs.${tab}`)}</span>
-            {flash && <span role="status" className="text-[11px] n-accent">{t(flash === 'timerDone' ? 'notch.timerDone' : `notch.flash.${flash}`)}</span>}
+            <span className="flex-1" />
+            {flash && <span role="status" className="absolute right-4 top-[52px] z-10 px-2 py-0.5 rounded-lg text-[11px] n-main">{t(flash === 'timerDone' ? 'notch.timerDone' : `notch.flash.${flash}`)}</span>}
             <span className="text-sm font-semibold tabular-nums px-2">{time}</span>
             <button type="button" className="n-tab" aria-selected={pinned} title={t('notch.pin')} aria-label={t('notch.pin')} aria-pressed={pinned} onClick={() => setPinned(!pinned)}><Pin className="w-4 h-4" /></button>
             <button type="button" className="n-tab" title={t('notch.settings')} aria-label={t('notch.settings')} onClick={() => { api.runInMain('@settings'); hide(); }}><Settings className="w-4 h-4" /></button>
@@ -223,6 +237,8 @@ export const Notch: React.FC = () => {
           <div key={tab} className="n-body flex-1 min-h-0">
             {tab === 'home' && <HomeTab pc={pc} art={art} windows={windows} />}
             {tab === 'ai' && <AiTab />}
+            {tab === 'apps' && <AppsTab onOpen={hide} />}
+            {tab === 'look' && <Personalize compact />}
             {tab === 'files' && <FilesTab files={shelf} />}
             {tab === 'clips' && <ClipsTab onCopied={() => say('copied')} />}
             {tab === 'focus' && <FocusTab now={now} />}

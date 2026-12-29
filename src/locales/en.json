@@ -23,7 +23,8 @@
     "meeting_notes": "Meeting Notes",
     "settings": "Settings",
     "test_master": "Test Master",
-    "dashboard": "Overview"
+    "dashboard": "Overview",
+    "look": "Personalize"
   },
   "dashboard": {
     "heroTitlePrefix": "Speak or ",
@@ -398,7 +399,9 @@
       "files": "Files",
       "clips": "Clipboard",
       "focus": "Focus",
-      "system": "System"
+      "system": "System",
+      "apps": "Sections",
+      "look": "Look"
     },
     "pin": "Keep open",
     "settings": "Settings",
@@ -478,6 +481,54 @@
       "glass": "Glass",
       "sunset": "Sunset"
     },
-    "uptime": "Running for"
+    "uptime": "Running for",
+    "aiSettings": "Set up a key or Ollama"
+  },
+  "look": {
+    "wallpaper": "4K wallpapers",
+    "clock": "Desktop clock",
+    "mouse": "Mouse",
+    "drawing": "Drawing...",
+    "done": "Done",
+    "failed": "It did not work. This works only on Windows.",
+    "own": "My picture",
+    "undo": "Previous one",
+    "clockOn": "Clock is on",
+    "clockOff": "Put the clock on the desktop",
+    "place": "Place",
+    "size": "Size",
+    "speed": "Speed",
+    "mouseHint": "The shape shows while NOVA AI is running; the usual one returns when it quits. Games use their own pointer.",
+    "styles": {
+      "bold": "Bold",
+      "thin": "Thin",
+      "neon": "Neon",
+      "glass": "Glass"
+    },
+    "walls": {
+      "aurora": "Aurora",
+      "mountains": "Mountains",
+      "nebula": "Nebula",
+      "planet": "Planet",
+      "silkBlue": "Blue silk",
+      "silkFire": "Fire silk",
+      "girih": "Samarkand",
+      "neonGrid": "Neon grid",
+      "dunes": "Dunes",
+      "forest": "Forest",
+      "crystal": "Crystal",
+      "nova": "NOVA"
+    },
+    "cursors": {
+      "normal": "Normal",
+      "sword": "Sword",
+      "katana": "Katana",
+      "neon": "Neon",
+      "gold": "Gold",
+      "crystal": "Crystal",
+      "flame": "Flame",
+      "wand": "Wand",
+      "pencil": "Pencil"
+    }
   }
 }

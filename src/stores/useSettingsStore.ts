@@ -3,6 +3,10 @@ import { useState, useEffect } from 'react';
 export const NOTCH_THEMES = ['nova', 'black', 'graphite', 'glass', 'sunset'] as const;
 export type NotchTheme = (typeof NOTCH_THEMES)[number];
 
+export const CLOCK_STYLES = ['bold', 'thin', 'neon', 'glass'] as const;
+/** Row (top, middle, bottom) and column (left, centre, right). */
+export const CLOCK_PLACES = ['tl', 'tc', 'tr', 'ml', 'mc', 'mr', 'bl', 'bc', 'br'] as const;
+
 export interface SettingsState {
   privacyMode: boolean;
   activeProvider: 'openai' | 'gemini' | 'claude' | 'ollama';
@@ -12,6 +16,13 @@ export interface SettingsState {
   notchAutoHide: boolean;
   notchHideFullscreen: boolean;
   notchTheme: NotchTheme;
+  wallpaper: string;
+  clockEnabled: boolean;
+  clockStyle: (typeof CLOCK_STYLES)[number];
+  clockPlace: (typeof CLOCK_PLACES)[number];
+  /** Empty for the normal pointer. */
+  cursorShape: string;
+  cursorSize: number;
   localOllamaUrl: string;
   gemini_api_key: string;
   openai_api_key: string;
@@ -27,6 +38,12 @@ const DEFAULT_SETTINGS: SettingsState = {
   notchAutoHide: false,
   notchHideFullscreen: true,
   notchTheme: 'nova',
+  wallpaper: '',
+  clockEnabled: false,
+  clockStyle: 'bold',
+  clockPlace: 'tr',
+  cursorShape: '',
+  cursorSize: 32,
   localOllamaUrl: 'http://127.0.0.1:11434',
   gemini_api_key: '',
   openai_api_key: '',

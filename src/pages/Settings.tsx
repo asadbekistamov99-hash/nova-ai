@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Settings as SettingsIcon, Shield, Cpu, Mic, Globe, Keyboard, Info, Check, PanelTop } from 'lucide-react';
 import { useLanguage } from '../stores/useLanguageStore';
+import { useKept } from '../services/useAiTask';
 import { NOTCH_THEMES, useSettings } from '../stores/useSettingsStore';
 
 export const Settings: React.FC = () => {
   const { t } = useLanguage();
   const { settings, updateSettings } = useSettings();
-  const [activeTab, setActiveTab] = useState<'general' | 'notch' | 'models' | 'shortcuts' | 'privacy' | 'about'>('general');
+  const [activeTab, setActiveTab] = useKept<'general' | 'notch' | 'models' | 'shortcuts' | 'privacy' | 'about'>('settings.tab', 'general');
   const [savedNotice, setSavedNotice] = useState(false);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 

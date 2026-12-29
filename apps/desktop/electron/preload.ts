@@ -24,6 +24,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
   onClipboardText: on<string>('clipboard-text'),
   onRunCommand: on<string>('run-command'),
   onFileForModule: on<unknown>('file-for-module'),
+  look: {
+    info: () => ipcRenderer.invoke('look-info'),
+    wallpaper: (jpeg: Uint8Array) => ipcRenderer.invoke('look-wallpaper', jpeg),
+    restoreWallpaper: () => ipcRenderer.invoke('look-wallpaper-undo'),
+    cursor: (shape: unknown) => ipcRenderer.invoke('look-cursor', shape),
+    mouseSpeed: (v: number) => ipcRenderer.send('look-mouse-speed', v),
+  },
   notch: {
     start: () => ipcRenderer.invoke('notch-start'),
     resize: (size: unknown) => ipcRenderer.send('notch-size', size),

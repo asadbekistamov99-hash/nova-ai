@@ -4,6 +4,7 @@ import {
   SkipBack, SkipForward, Smartphone, Trash2, Volume2, VolumeX, X,
 } from 'lucide-react';
 import QRCode from 'qrcode';
+import { MODULE_LIST } from '../components/sidebar/modules';
 import { askChat, CHAT_BUSY, CHAT_KEY, ChatMessage, clearChat } from '../services/chat';
 import { useKept } from '../services/useAiTask';
 import { useClips } from '../stores/useClipStore';
@@ -104,8 +105,10 @@ export const AiTab: React.FC = () => {
   const [messages] = useKept<ChatMessage[]>(CHAT_KEY, []);
   const [busy] = useKept(CHAT_BUSY, false);
   const [text, setText] = useKept('notch.ask', '');
-  const end = useRef<HTMLDivElement>(null);
-  useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [messages, busy]);
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (list.current) list.current.scrollTop = list.current.scrollHeight;
+  }, [messages, busy]);
   const ask = () => {
     if (!text.trim() || busy) return;
     askChat(text);
@@ -113,7 +116,7 @@ export const AiTab: React.FC = () => {
   };
   return (
     <div className="h-full flex flex-col gap-2">
-      <div className="flex-1 min-h-0 overflow-y-auto space-y-2 pr-1 text-xs select-text" data-testid="answers">
+      <div ref={list} className="flex-1 min-h-0 overflow-y-auto space-y-2 pr-1 text-xs select-text" data-testid="answers">
         {!messages.length && <p className="n-dim text-center pt-14">{t('notch.askHint')}</p>}
         {messages.map((m) => (
           <div key={m.id} className={m.sender === 'user' ? 'text-right' : ''}>
@@ -121,7 +124,7 @@ export const AiTab: React.FC = () => {
           </div>
         ))}
         {busy && <Bars playing />}
-        <div ref={end} />
+        {!busy && messages.at(-1)?.error && <button type="button" onClick={() => api.runInMain('@models')} className="n-btn">{t('notch.aiSettings')}</button>}
       </div>
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); ask(); }}>
         <input value={text} data-testid="ask" onChange={(e) => setText(e.target.value)} placeholder={t('notch.ask')} className="n-input flex-1" />
@@ -129,6 +132,20 @@ export const AiTab: React.FC = () => {
         <button type="button" disabled={!text.trim()} onClick={() => { api.runInMain(text.trim()); setText(''); }} className="n-btn flex items-center gap-1"><ArrowUpRight className="w-3.5 h-3.5" />{t('notch.inApp')}</button>
         {messages.length > 0 && <button type="button" onClick={clearChat} aria-label={t('askAi.newChat')} title={t('askAi.newChat')} className="n-btn"><Trash2 className="w-3.5 h-3.5" /></button>}
       </form>
+    </div>
+  );
+};
+
+// ---------------------------------------------------- everything in the app
+export const AppsTab: React.FC<{ onOpen: () => void }> = ({ onOpen }) => {
+  const { t } = useLanguage();
+  return (
+    <div className="h-full grid grid-cols-4 grid-rows-3 gap-2">
+      {MODULE_LIST.map(({ id, labelKey, icon: Icon }) => (
+        <button key={id} type="button" data-testid={`app-${id}`} onClick={() => { api.runInMain(`@open:${id}`); onOpen(); }} className="n-card flex flex-col items-center justify-center gap-1.5 text-xs font-medium hover:brightness-150">
+          <span className="n-accent"><Icon className="w-5 h-5" /></span>{t(labelKey)}
+        </button>
+      ))}
     </div>
   );
 };

@@ -5,11 +5,12 @@ import { ChildProcess, execFile, spawn } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { applyDeskSettings, closeDesk, deskMessage, DeskSettings, setUpDesk } from './desk';
 import { PhoneShare, sharePhone } from './phone';
 
-export interface NotchSettings { notchEnabled: boolean; notchHideFullscreen: boolean }
+export interface NotchSettings extends DeskSettings { notchEnabled: boolean; notchHideFullscreen: boolean }
 interface Host {
-  load(win: BrowserWindow, notch: boolean): void;
+  load(win: BrowserWindow, view: 'notch' | 'clock'): void;
   main(): BrowserWindow | null;
   showMain(): void;
   settings(): NotchSettings & { language: 'uz' | 'en' | 'ru' };
@@ -68,19 +69,23 @@ const open = () => {
     win = null;
     expanded = false;
   });
-  host.load(win, true);
-  startHelper();
+  host.load(win, 'notch');
+  command({ c: 'watch', v: true });
 };
 const close = () => {
   win?.destroy();
   win = null;
-  stopHelper();
+  command({ c: 'watch', v: false });
+  fullscreen = false;
   share?.close();
 };
 export const applyNotchSettings = () => {
+  wanted = true;
+  startHelper();
   if (host.settings().notchEnabled) open();
   else close();
   refresh();
+  applyDeskSettings();
 };
 /** The notch must not be in the picture; tells whether it was. */
 export const hideNotchForCapture = (on: boolean): boolean => {
@@ -110,6 +115,7 @@ setInterval(() => {
 // --------------------------------------------------------- Windows helper
 let helper: ChildProcess | null = null;
 let restarts = 0;
+let wanted = false;
 const stopHelper = () => {
   const old = helper;
   helper = null;
@@ -138,6 +144,8 @@ const startHelper = () => {
       } catch {
         continue;
       }
+      deskMessage(m);
+      if (m.t === 'ready' && !win) command({ c: 'watch', v: false });
       if (m.t === 'state') {
         restarts = 0;
         lastState = m;
@@ -156,10 +164,14 @@ const startHelper = () => {
   child.on('close', () => {
     if (helper !== child) return;
     helper = null;
-    if (win && (restarts += 1) <= 3) setTimeout(() => win && startHelper(), 3000);
+    if (wanted && (restarts += 1) <= 3) setTimeout(() => wanted && startHelper(), 3000);
   });
 };
-const command = (c: unknown) => helper?.stdin?.write(`${JSON.stringify(c)}\n`);
+const command = (c: unknown): boolean => {
+  if (!helper?.stdin?.writable) return false;
+  helper.stdin.write(`${JSON.stringify(c)}\n`);
+  return true;
+};
 export const toggleMic = () => {
   const mic = (lastState as { mic?: number } | null)?.mic;
   if (mic === 0 || mic === 1) {
@@ -306,5 +318,11 @@ export const setUpNotch = (h: Host) => {
   screen.on('display-removed', place);
   globalShortcut.register('CommandOrControl+Alt+N', toggleNotch);
   globalShortcut.register('CommandOrControl+Alt+X', toggleMic);
-  app.on('will-quit', close);
+  setUpDesk({ load: h.load, settings: h.settings, command });
+  app.on('will-quit', () => {
+    wanted = false;
+    closeDesk();
+    close();
+    stopHelper();
+  });
 };

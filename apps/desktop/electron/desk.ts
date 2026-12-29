@@ -1,0 +1,124 @@
+import { app, BrowserWindow, ipcMain, screen } from 'electron';
+import fs from 'fs';
+import path from 'path';
+import { cursorFile } from './cursorFile';
+
+/** Wallpaper, desktop clock and mouse pointer. Windows itself is reached through the helper. */
+export interface DeskSettings { clockEnabled: boolean; clockPlace: string; cursorShape: string }
+interface Host {
+  load(win: BrowserWindow, view: 'clock'): void;
+  settings(): DeskSettings;
+  /** False when there is no helper to carry it out. */
+  command(c: unknown): boolean;
+}
+let host: Host;
+let clock: BrowserWindow | null = null;
+let mouseSpeed = 0;
+let cursorApplied = false;
+let wallpaperDone: ((ok: boolean) => void) | null = null;
+
+const file = (name: string) => path.join(app.getPath('userData'), name);
+const CLOCK = { width: 640, height: 230 };
+
+const placeClock = () => {
+  if (!clock || clock.isDestroyed()) return;
+  const a = screen.getPrimaryDisplay().workArea;
+  const at = (k: string, from: number, room: number) => Math.round(from + (/[tl]/.test(k) ? 0 : /[mc]/.test(k) ? room / 2 : room));
+  const [row, column] = host.settings().clockPlace;
+  clock.setBounds({ ...CLOCK, x: at(column, a.x, a.width - CLOCK.width), y: at(row, a.y + 24, a.height - CLOCK.height - 48) });
+};
+const pinClock = () => {
+  if (process.platform === 'win32' && clock?.isVisible()) host.command({ c: 'pin', v: clock.getNativeWindowHandle().readBigUInt64LE().toString() });
+};
+const openClock = () => {
+  const win = new BrowserWindow({
+    ...CLOCK, show: false, frame: false, transparent: true, resizable: false, focusable: false, skipTaskbar: true, hasShadow: false,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false },
+  });
+  clock = win;
+  win.setIgnoreMouseEvents(true); // desktop icons under it stay usable
+  win.once('ready-to-show', () => {
+    placeClock();
+    win.showInactive();
+    pinClock();
+  });
+  win.on('closed', () => {
+    if (clock !== win) return;
+    clock = null;
+    setTimeout(applyDeskSettings, 3000); // Explorer restarting takes the window with it
+  });
+  host.load(win, 'clock');
+};
+const applyCursor = () => {
+  if (fs.existsSync(file('pointer.cur'))) cursorApplied = host.command({ c: 'cursor', path: file('pointer.cur') });
+};
+export const applyDeskSettings = () => {
+  const s = host.settings();
+  if (s.clockEnabled && !clock) openClock();
+  else if (!s.clockEnabled && clock) {
+    const old = clock;
+    clock = null;
+    old.destroy();
+  }
+  placeClock();
+  if (s.cursorShape && !cursorApplied) applyCursor();
+};
+export const closeDesk = () => {
+  const old = clock;
+  clock = null;
+  old?.destroy();
+};
+
+/** Messages of the helper that belong here. */
+export const deskMessage = (m: any) => {
+  if (m.t === 'ready') {
+    mouseSpeed = m.mouseSpeed ?? 0;
+    cursorApplied = false;
+    if (host.settings().cursorShape) applyCursor();
+    pinClock();
+  } else if (m.t === 'wallpaper') wallpaperDone?.(!!m.ok);
+};
+
+const setWallpaper = (c: Record<string, unknown>) => new Promise<boolean>((done) => {
+  const timer = setTimeout(() => finish(false), 10_000);
+  const finish = (ok: boolean) => {
+    clearTimeout(timer);
+    wallpaperDone = null;
+    done(ok);
+  };
+  wallpaperDone = finish;
+  if (!host.command({ ...c, folder: file('wallpaper'), backup: file('previous-wallpaper.jpg') })) finish(false);
+});
+
+export const setUpDesk = (h: Host) => {
+  host = h;
+  ipcMain.handle('look-info', () => ({ mouseSpeed, canUndo: fs.existsSync(file('previous-wallpaper.jpg')) }));
+  ipcMain.handle('look-wallpaper', async (_e, jpeg: Uint8Array) => {
+    const folder = file('wallpaper');
+    await fs.promises.mkdir(folder, { recursive: true });
+    const old = await fs.promises.readdir(folder);
+    const target = path.join(folder, `${Date.now()}.jpg`); // Windows keeps showing the old picture under an unchanged name
+    await fs.promises.writeFile(target, jpeg);
+    const ok = await setWallpaper({ c: 'wallpaper', path: target });
+    await Promise.all((ok ? old : [path.basename(target)]).map((n) => fs.promises.rm(path.join(folder, n), { force: true })));
+    return ok;
+  });
+  ipcMain.handle('look-wallpaper-undo', () => setWallpaper({ c: 'wallpaper', path: file('previous-wallpaper.jpg') }));
+  ipcMain.handle('look-cursor', async (_e, shape: { size: number; pixels: Uint8Array } | null) => {
+    if (!shape) {
+      cursorApplied = false;
+      return host.command({ c: 'cursor' });
+    }
+    if (!(shape.size >= 16 && shape.size <= 128) || shape.pixels.length !== shape.size ** 2 * 4) return false;
+    await fs.promises.writeFile(file('pointer.cur'), cursorFile(shape.size, shape.pixels));
+    applyCursor();
+    return cursorApplied;
+  });
+  ipcMain.on('look-mouse-speed', (_e, v: number) => {
+    mouseSpeed = Math.min(20, Math.max(1, Math.round(v)));
+    host.command({ c: 'speed', v: mouseSpeed });
+  });
+  screen.on('display-metrics-changed', placeClock);
+  screen.on('display-added', placeClock);
+  screen.on('display-removed', placeClock);
+};

@@ -23,7 +23,8 @@
     "meeting_notes": "Uchrashuv qaydlari",
     "settings": "Sozlamalar",
     "test_master": "Test Ustasi",
-    "dashboard": "Bosh sahifa"
+    "dashboard": "Bosh sahifa",
+    "look": "Bezak"
   },
   "dashboard": {
     "heroTitlePrefix": "Gapiring yoki ",
@@ -398,7 +399,9 @@
       "files": "Fayllar",
       "clips": "Bufer",
       "focus": "Fokus",
-      "system": "Tizim"
+      "system": "Tizim",
+      "apps": "Bo'limlar",
+      "look": "Bezak"
     },
     "pin": "Ochiq qoldirish",
     "settings": "Sozlamalar",
@@ -478,6 +481,54 @@
       "glass": "Shisha",
       "sunset": "Shafaq"
     },
-    "uptime": "Yoniq turibdi"
+    "uptime": "Yoniq turibdi",
+    "aiSettings": "Kalit yoki Ollama'ni sozlash"
+  },
+  "look": {
+    "wallpaper": "Fon rasmlari 4K",
+    "clock": "Ekrandagi soat",
+    "mouse": "Sichqoncha",
+    "drawing": "Chizilmoqda...",
+    "done": "Qo'yildi",
+    "failed": "Bajarilmadi. Bu faqat Windows'da ishlaydi.",
+    "own": "O'z rasmim",
+    "undo": "Oldingi fon",
+    "clockOn": "Soat yoqilgan",
+    "clockOff": "Soatni ekranga qo'yish",
+    "place": "Joyi",
+    "size": "O'lchami",
+    "speed": "Tezligi",
+    "mouseHint": "Shakl NOVA AI ishlab turganda ko'rinadi, yopilsa odatdagisi qaytadi. O'yinlar o'z ko'rsatkichini ishlatadi.",
+    "styles": {
+      "bold": "Qalin",
+      "thin": "Nozik",
+      "neon": "Neon",
+      "glass": "Shisha"
+    },
+    "walls": {
+      "aurora": "Shimol yog'dusi",
+      "mountains": "Tog'lar",
+      "nebula": "Tumanlik",
+      "planet": "Sayyora",
+      "silkBlue": "Moviy ipak",
+      "silkFire": "Olov ipak",
+      "girih": "Samarqand",
+      "neonGrid": "Neon shahar yo'li",
+      "dunes": "Qizilqum",
+      "forest": "O'rmon",
+      "crystal": "Kristall",
+      "nova": "NOVA"
+    },
+    "cursors": {
+      "normal": "Odatdagi",
+      "sword": "Qilich",
+      "katana": "Katana",
+      "neon": "Neon",
+      "gold": "Oltin",
+      "crystal": "Kristall",
+      "flame": "Olov",
+      "wand": "Tayoqcha",
+      "pencil": "Qalam"
+    }
   }
 }

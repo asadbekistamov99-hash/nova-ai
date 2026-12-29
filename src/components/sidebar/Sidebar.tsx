@@ -1,42 +1,9 @@
 import React from 'react';
-import {
-  MessageSquare,
-  Crop,
-  Languages,
-  PenTool,
-  ScanText,
-  ClipboardList,
-  Mic,
-  FileText,
-  GraduationCap,
-  ListChecks,
-  Users,
-  ChevronRight,
-  LayoutDashboard,
-} from 'lucide-react';
+import { ChevronRight, LayoutDashboard } from 'lucide-react';
 import { useLanguage } from '../../stores/useLanguageStore';
 import { useSettings } from '../../stores/useSettingsStore';
-import { useNavigation, NavModule } from '../../stores/useNavigationStore';
-
-interface ModuleItem {
-  id: NavModule;
-  labelKey: string;
-  icon: React.ComponentType<{ className?: string }>;
-}
-
-const MODULE_LIST: ModuleItem[] = [
-  { id: 'ask_ai', labelKey: 'modules.ask_ai', icon: MessageSquare },
-  { id: 'screenshot_ai', labelKey: 'modules.screenshot_ai', icon: Crop },
-  { id: 'translate', labelKey: 'modules.translate', icon: Languages },
-  { id: 'rewrite', labelKey: 'modules.rewrite', icon: PenTool },
-  { id: 'ocr', labelKey: 'modules.ocr', icon: ScanText },
-  { id: 'clipboard', labelKey: 'modules.clipboard', icon: ClipboardList },
-  { id: 'voice_typing', labelKey: 'modules.voice_typing', icon: Mic },
-  { id: 'file_ai', labelKey: 'modules.file_ai', icon: FileText },
-  { id: 'study_mode', labelKey: 'modules.study_mode', icon: GraduationCap },
-  { id: 'test_master', labelKey: 'modules.test_master', icon: ListChecks },
-  { id: 'meeting_notes', labelKey: 'modules.meeting_notes', icon: Users },
-];
+import { useNavigation } from '../../stores/useNavigationStore';
+import { MODULE_LIST } from './modules';
 
 export const Sidebar: React.FC = () => {
   const { t } = useLanguage();
@@ -62,7 +29,7 @@ export const Sidebar: React.FC = () => {
 
         <div className="h-[1px] bg-gradient-to-r from-nova-border/0 via-nova-border/60 to-nova-border/0 my-1.5"></div>
 
-        {/* 11 Primary Functional Modules */}
+        {/* Primary Functional Modules */}
         <div className="flex flex-col gap-1">
           {MODULE_LIST.map((item) => {
             const Icon = item.icon;

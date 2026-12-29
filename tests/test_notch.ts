@@ -2,6 +2,7 @@ import fs from 'fs';
 import http from 'http';
 import os from 'os';
 import path from 'path';
+import { cursorFile } from '../apps/desktop/electron/cursorFile';
 import { localAddress, safeName, sharePhone } from '../apps/desktop/electron/phone';
 import { clock, parseTask, secondsLeft } from '../src/notch/focus';
 
@@ -24,6 +25,12 @@ ok('only a time', parseTask('16:00', now).text === '16:00');
 ok('clock', clock(65) === '1:05' && clock(3725) === '1:02:05' && clock(0) === '0:00');
 ok('timer', secondsLeft({ total: 60, end: 5000, left: 0 }, 1000) === 4 && secondsLeft({ total: 60, end: 0, left: 9 }, 1000) === 9);
 ok('names', safeName('../../a.txt') === 'a.txt' && safeName('C:\\x\\b:c.txt') === 'b_c.txt' && safeName('CON.txt') === '_CON.txt' && safeName('..') === '_file' && safeName('') === '_file', [safeName('..'), safeName('')]);
+const dot = new Uint8Array(33 * 33 * 4);
+dot.set([255, 128, 1, 200], 0); // top left pixel
+const cur = cursorFile(33, dot);
+ok('cursor file', cur.readUInt16LE(2) === 2 && cur[6] === 33 && cur.readUInt32LE(14) === cur.length - 22 && cur.length === 22 + 40 + 33 * 33 * 4 + 8 * 33
+  && [...cur.subarray(62 + 32 * 33 * 4, 62 + 32 * 33 * 4 + 4)].join() === '1,128,255,200', cur.length);
+if (process.env.CUR) fs.writeFileSync(process.env.CUR, cur);
 const net = (address: string, internal = false) => [{ address, internal, family: 'IPv4' }] as any;
 ok('address', localAddress({ 'vEthernet (WSL)': net('172.20.0.1'), 'Wi-Fi': net('10.0.0.4'), lo: net('127.0.0.1', true) }) === '10.0.0.4');
 ok('public address refused', localAddress({ eth: net('8.8.8.8') }) === null);

@@ -13,6 +13,7 @@ export type NavModule =
   | 'study_mode'
   | 'test_master'
   | 'meeting_notes'
+  | 'look'
   | 'settings';
 
 let currentModule: NavModule = 'dashboard';

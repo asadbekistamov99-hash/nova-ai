@@ -16,6 +16,9 @@ import { FileAiView } from './modules/file-ai/FileAiView';
 import { StudyView } from './modules/study/StudyView';
 import { TestView } from './modules/test/TestView';
 import { MeetingNotesView } from './modules/meeting/MeetingNotesView';
+import { LookView } from './modules/look/LookView';
+import { MODULE_LIST } from './components/sidebar/modules';
+import { putKept } from './services/useAiTask';
 import { NavModule, useNavigation } from './stores/useNavigationStore';
 import { updateSettings, useSettings } from './stores/useSettingsStore';
 import { addClip, useClips } from './stores/useClipStore';
@@ -45,7 +48,10 @@ export const App: React.FC = () => {
       api.onClipboardText(addClip),
       api.onFileForModule(openFileInModule),
       api.onRunCommand(async (text) => {
-        if (text === '@settings') navigateTo('settings');
+        if (text === '@settings' || text === '@models') {
+          putKept('settings.tab', text === '@models' ? 'models' : 'notch');
+          navigateTo('settings');
+        } else if (text.startsWith('@open:')) navigateTo(MODULE_LIST.find((m) => m.id === text.slice(6))?.id ?? 'dashboard');
         else if (text === '@screenshot') {
           const image = await api.captureScreen().catch(() => null);
           if (image) showScreenshot(image);
@@ -60,8 +66,9 @@ export const App: React.FC = () => {
     desktop()?.syncSettings({
       language, clipboardHistory, privacyMode: settings.privacyMode, autoStart: settings.autoStart,
       notchEnabled: settings.notchEnabled, notchHideFullscreen: settings.notchHideFullscreen,
+      clockEnabled: settings.clockEnabled, clockPlace: settings.clockPlace, cursorShape: settings.cursorShape,
     });
-  }, [language, clipboardHistory, settings.privacyMode, settings.autoStart, settings.notchEnabled, settings.notchHideFullscreen]);
+  }, [language, clipboardHistory, settings.privacyMode, settings.autoStart, settings.notchEnabled, settings.notchHideFullscreen, settings.clockEnabled, settings.clockPlace, settings.cursorShape]);
 
   const renderActiveContent = () => {
     switch (activeModule) {
@@ -87,6 +94,8 @@ export const App: React.FC = () => {
         return <TestView />;
       case 'meeting_notes':
         return <MeetingNotesView />;
+      case 'look':
+        return <LookView />;
       case 'settings':
         return <Settings />;
       case 'dashboard':
