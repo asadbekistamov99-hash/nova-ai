@@ -1,17 +1,48 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { RobotStage, startRobot } from './robotStage';
 import { useRobot, RobotState } from '../../stores/useRobotStore';
 import { useNavigation } from '../../stores/useNavigationStore';
 import { useLanguage } from '../../stores/useLanguageStore';
 import { Sparkles, AlertCircle, CheckCircle2, Loader2, Volume2, Mic } from 'lucide-react';
+
+const WAVE = [8, 14, 10, 20, 14, 26, 18, 30, 18, 26, 14, 20, 10, 14, 8];
 
 export const NovaRobot: React.FC = () => {
   const { robotState, customMessage } = useRobot();
   const { navigateTo } = useNavigation();
   const { t } = useLanguage();
 
-  // Waveform bars count and heights
-  const leftWaveforms = useMemo(() => [16, 28, 40, 52, 64, 52, 40, 28, 16], []);
-  const rightWaveforms = useMemo(() => [16, 28, 40, 52, 64, 52, 40, 28, 16], []);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const stage = useRef<RobotStage | null>(null);
+  const [still, setStill] = useState(false);
+
+  useEffect(() => {
+    let gone = false;
+    const picture = new Image();
+    picture.src = './robot.webp';
+    picture.decode().then(() => {
+      if (gone || !canvas.current) return;
+      stage.current = startRobot(canvas.current, picture, matchMedia('(prefers-reduced-motion: reduce)').matches);
+      stage.current.setState(latest.current);
+    }).catch(() => !gone && setStill(true)); // no WebGL: the picture alone
+    const follow = (e: PointerEvent) => {
+      const box = canvas.current?.getBoundingClientRect();
+      if (!box) return;
+      const part = (v: number) => Math.max(-1, Math.min(1, v));
+      stage.current?.pointer(part((e.clientX - box.left - box.width * 0.55) / 420), part((e.clientY - box.top - box.height * 0.27) / 320));
+    };
+    window.addEventListener('pointermove', follow);
+    return () => {
+      gone = true;
+      window.removeEventListener('pointermove', follow);
+      stage.current?.stop();
+      stage.current = null;
+    };
+  }, []);
+  const latest = useRef(robotState);
+  latest.current = robotState;
+  useEffect(() => stage.current?.setState(robotState), [robotState]);
+  const isWaveActive = robotState === 'LISTENING' || robotState === 'SPEAKING';
 
   // Determine state-based color styling
   const stateTheme = useMemo(() => {
@@ -83,258 +114,18 @@ export const NovaRobot: React.FC = () => {
         className={`absolute inset-0 rounded-full bg-gradient-to-b ${stateTheme.halo} blur-3xl pointer-events-none transition-all duration-700 opacity-90`}
       ></div>
 
-      {/* Main Character Stage with Audio Waveforms */}
-      <div className="relative flex items-center justify-center gap-2 w-full max-w-2xl">
-        {/* Left Audio Waveform Bars */}
-        <div className="flex flex-1 min-w-0 items-end gap-1 h-40 overflow-hidden">
-          {leftWaveforms.map((h, idx) => {
-            const isWaveActive = robotState === 'LISTENING' || robotState === 'SPEAKING';
-            return (
-              <div
-                key={`left-wave-${idx}`}
-                className="w-2 shrink rounded-full bg-gradient-to-t from-nova-blue via-nova-cyan to-cyan-300 transition-all duration-300 shadow-lg"
-                style={{
-                  height: isWaveActive ? `${Math.max(10, h * (0.7 + Math.sin(idx) * 0.3))}px` : '8px',
-                  opacity: isWaveActive ? 0.95 : 0.3,
-                  animation: isWaveActive ? `soundwave 0.6s ease-in-out infinite ${idx * 0.1}s` : 'none',
-                  boxShadow: isWaveActive ? `0 0 8px rgba(0, 229, 255, 0.6)` : 'none',
-                }}
-              />
-            );
-          })}
-        </div>
-
-        {/* Advanced Robot with Hands and Better Proportions */}
-        <div className="relative flex flex-col items-center group cursor-pointer" onClick={() => navigateTo('ask_ai')}>
-          {/* Subtle floating animation wrapper */}
-          <div className="relative animate-float flex flex-col items-center">
-            {/* Top Glow Ring */}
-            <div
-              className={`w-36 h-8 -mb-4 rounded-full border-2 border-cyan-400/50 bg-gradient-to-b from-cyan-400/20 to-transparent blur-sm ${
-                robotState === 'THINKING' ? 'animate-spin' : 'animate-pulse'
-              }`}
-            ></div>
-
-            {/* Advanced Robot SVG Graphics */}
-            <svg
-              className="w-72 h-80 drop-shadow-[0_0_50px_rgba(0,229,255,0.5)] transition-transform duration-300 group-hover:scale-105"
-              viewBox="0 0 280 340"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <defs>
-                {/* Gradients */}
-                <linearGradient id="metalWhite" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#ffffff" />
-                  <stop offset="50%" stopColor="#f0f4f8" />
-                  <stop offset="100%" stopColor="#cbd5e1" />
-                </linearGradient>
-                <linearGradient id="darkVisor" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#0a1929" />
-                  <stop offset="70%" stopColor="#020409" />
-                  <stop offset="100%" stopColor="#000000" />
-                </linearGradient>
-                <linearGradient id="cyanNeon" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#00f0ff" />
-                  <stop offset="100%" stopColor="#0090ff" />
-                </linearGradient>
-                <filter id="superGlow" x="-30%" y="-30%" width="160%" height="160%">
-                  <feGaussianBlur stdDeviation="4" result="blur" />
-                  <feComposite in="SourceGraphic" in2="blur" operator="over" />
-                </filter>
-                <filter id="innerGlow" x="-15%" y="-15%" width="130%" height="130%">
-                  <feGaussianBlur stdDeviation="2" result="blur" />
-                </filter>
-              </defs>
-
-              {/* Left Arm with Hand */}
-              <g id="LeftArm">
-                <rect x="20" y="140" width="24" height="70" rx="12" fill="url(#metalWhite)" stroke="#cbd5e1" strokeWidth="2" />
-                <circle cx="32" cy="215" r="18" fill="url(#metalWhite)" stroke="#cbd5e1" strokeWidth="2" />
-                {/* Hand fingers glow */}
-                <circle cx="16" cy="220" r="6" fill="#00e5ff" opacity="0.8" />
-                <circle cx="32" cy="235" r="6" fill="#00e5ff" opacity="0.8" />
-                <circle cx="48" cy="220" r="6" fill="#00e5ff" opacity="0.8" />
-              </g>
-
-              {/* Right Arm with Hand */}
-              <g id="RightArm">
-                <rect x="236" y="140" width="24" height="70" rx="12" fill="url(#metalWhite)" stroke="#cbd5e1" strokeWidth="2" />
-                <circle cx="248" cy="215" r="18" fill="url(#metalWhite)" stroke="#cbd5e1" strokeWidth="2" />
-                {/* Hand fingers glow */}
-                <circle cx="232" cy="220" r="6" fill="#00e5ff" opacity="0.8" />
-                <circle cx="248" cy="235" r="6" fill="#00e5ff" opacity="0.8" />
-                <circle cx="264" cy="220" r="6" fill="#00e5ff" opacity="0.8" />
-              </g>
-
-              {/* Upper Body / Torso */}
-              <path
-                d="M 60 180 L 50 260 C 50 270, 230 270, 230 260 L 220 180 Z"
-                fill="url(#metalWhite)"
-                stroke="#cbd5e1"
-                strokeWidth="2"
-              />
-
-              {/* Neck */}
-              <rect x="120" y="155" width="40" height="28" rx="8" fill="#334155" stroke="#1e293b" strokeWidth="1.5" />
-
-              {/* Left Earpiece / Headphone */}
-              <g id="LeftEar">
-                <circle cx="50" cy="100" r="22" fill="url(#metalWhite)" stroke="#00e5ff" strokeWidth="2.5" />
-                <circle cx="50" cy="100" r="14" fill="#0b1736" stroke="#00e5ff" strokeWidth="2" filter="url(#superGlow)" />
-                <circle cx="50" cy="100" r="7" fill="#00e5ff" opacity="0.9" />
-              </g>
-
-              {/* Right Earpiece / Headphone */}
-              <g id="RightEar">
-                <circle cx="230" cy="100" r="22" fill="url(#metalWhite)" stroke="#00e5ff" strokeWidth="2.5" />
-                <circle cx="230" cy="100" r="14" fill="#0b1736" stroke="#00e5ff" strokeWidth="2" filter="url(#superGlow)" />
-                <circle cx="230" cy="100" r="7" fill="#00e5ff" opacity="0.9" />
-              </g>
-
-              {/* Headphone Bridge */}
-              <path
-                d="M 65 85 C 70 35, 210 35, 215 85"
-                stroke="url(#metalWhite)"
-                strokeWidth="10"
-                strokeLinecap="round"
-              />
-              <path
-                d="M 68 83 C 72 40, 208 40, 212 83"
-                stroke="#00e5ff"
-                strokeWidth="2.5"
-                strokeDasharray="5 4"
-                opacity="0.8"
-              />
-
-              {/* Large Head */}
-              <rect
-                x="70"
-                y="60"
-                width="140"
-                height="130"
-                rx="50"
-                fill="url(#metalWhite)"
-                stroke="#cbd5e1"
-                strokeWidth="2"
-              />
-
-              {/* Glossy Visor Face - Full Screen */}
-              <rect
-                x="82"
-                y="75"
-                width="116"
-                height="100"
-                rx="40"
-                fill="url(#darkVisor)"
-                stroke="#1e293b"
-                strokeWidth="2.5"
-              />
-
-              {/* Visor Glass Shine */}
-              <ellipse
-                cx="100"
-                cy="85"
-                rx="30"
-                ry="20"
-                fill="#ffffff"
-                opacity="0.15"
-              />
-
-              {/* Expressive LED Eyes - Larger */}
-              <g id="Eyes" filter="url(#superGlow)">
-                {robotState === 'SUCCESS' ? (
-                  <>
-                    {/* Happy smile eyes */}
-                    <path d="M 95 110 Q 108 95 120 110" stroke={stateTheme.eyeColor} strokeWidth="5" strokeLinecap="round" fill="none" />
-                    <path d="M 160 110 Q 173 95 185 110" stroke={stateTheme.eyeColor} strokeWidth="5" strokeLinecap="round" fill="none" />
-                  </>
-                ) : robotState === 'ERROR' ? (
-                  <>
-                    {/* Alert/angry eyes */}
-                    <path d="M 95 105 L 120 120 L 95 130" stroke={stateTheme.eyeColor} strokeWidth="5" strokeLinecap="round" fill="none" />
-                    <path d="M 185 105 L 160 120 L 185 130" stroke={stateTheme.eyeColor} strokeWidth="5" strokeLinecap="round" fill="none" />
-                  </>
-                ) : robotState === 'THINKING' ? (
-                  <>
-                    {/* Thinking - rotating pupils */}
-                    <circle cx="108" cy="118" r="10" stroke={stateTheme.eyeColor} strokeWidth="3.5" strokeDasharray="14 8" fill="none" />
-                    <circle cx="172" cy="118" r="10" stroke={stateTheme.eyeColor} strokeWidth="3.5" strokeDasharray="14 8" fill="none" />
-                  </>
-                ) : (
-                  <>
-                    {/* Default friendly eyes - Larger circles */}
-                    <circle cx="108" cy="115" r="12" fill={stateTheme.eyeColor} opacity="0.95" />
-                    <circle cx="172" cy="115" r="12" fill={stateTheme.eyeColor} opacity="0.95" />
-                    {/* Pupils */}
-                    <circle cx="108" cy="115" r="6" fill="#000000" />
-                    <circle cx="172" cy="115" r="6" fill="#000000" />
-                  </>
-                )}
-
-                {/* LED Mouth / Audio Indicator */}
-                {robotState === 'SPEAKING' ? (
-                  <path d="M 120 145 Q 140 160 160 145" stroke={stateTheme.eyeColor} strokeWidth="4" strokeLinecap="round" fill="none" />
-                ) : (
-                  <line x1="125" y1="145" x2="155" y2="145" stroke={stateTheme.eyeColor} strokeWidth="2.5" strokeLinecap="round" opacity="0.7" />
-                )}
-              </g>
-
-              {/* Central Energy Core / Arc Reactor */}
-              <circle cx="140" cy="265" r="18" fill="#08142f" stroke="#00e5ff" strokeWidth="3" />
-              <circle
-                cx="140"
-                cy="265"
-                r="11"
-                fill="url(#cyanNeon)"
-                filter="url(#superGlow)"
-                className={robotState === 'LISTENING' || robotState === 'SPEAKING' ? 'animate-pulse' : 'animate-pulse'}
-              />
-              <circle cx="140" cy="265" r="4" fill="#ffffff" opacity="0.9" />
-
-              {/* Side Power Lines */}
-              <line x1="70" y1="200" x2="55" y2="200" stroke="#00e5ff" strokeWidth="2" opacity="0.6" />
-              <line x1="210" y1="200" x2="225" y2="200" stroke="#00e5ff" strokeWidth="2" opacity="0.6" />
-
-              {/* NOVA AI Branding */}
-              <text
-                x="140"
-                y="310"
-                textAnchor="middle"
-                fill="#475569"
-                fontSize="10"
-                fontWeight="800"
-                letterSpacing="2"
-                fontFamily="sans-serif"
-              >
-                NOVA AI
-              </text>
-            </svg>
-          </div>
-        </div>
-
-        {/* Right Audio Waveform Bars */}
-        <div className="flex flex-1 min-w-0 items-end gap-1 h-40 overflow-hidden">
-          {rightWaveforms.map((h, idx) => {
-            const isWaveActive = robotState === 'LISTENING' || robotState === 'SPEAKING';
-            return (
-              <div
-                key={`right-wave-${idx}`}
-                className="w-2 shrink rounded-full bg-gradient-to-t from-nova-cyan via-nova-blue to-cyan-300 transition-all duration-300 shadow-lg"
-                style={{
-                  height: isWaveActive ? `${Math.max(10, h * (0.7 + Math.sin(idx) * 0.3))}px` : '8px',
-                  opacity: isWaveActive ? 0.95 : 0.3,
-                  animation: isWaveActive ? `soundwave 0.6s ease-in-out infinite ${idx * 0.1}s` : 'none',
-                  boxShadow: isWaveActive ? `0 0 8px rgba(0, 229, 255, 0.6)` : 'none',
-                }}
-              />
-            );
-          })}
-        </div>
+      <button type="button" aria-label="NOVA AI" onClick={() => navigateTo('ask_ai')} onPointerEnter={() => stage.current?.greet()} className="relative block w-full max-w-[400px] min-h-0 aspect-[1728/1760] outline-none">
+        {still ? <img src="./robot.webp" alt="" className="w-full h-full" /> : <canvas ref={canvas} data-testid="robot" className="w-full h-full block" />}
+      </button>
+      <div aria-hidden className="flex items-center gap-1 h-8 -mt-2">
+        {WAVE.map((h, idx) => (
+          <span key={idx} className="w-1 rounded-full bg-gradient-to-t from-nova-blue to-cyan-300 transition-all duration-300"
+            style={{ height: isWaveActive ? h : 4, opacity: isWaveActive ? 0.95 : 0.25, animation: isWaveActive ? `soundwave 0.6s ease-in-out infinite ${idx * 0.07}s` : 'none' }} />
+        ))}
       </div>
 
       {/* State status badge */}
-      <div className="mt-6 flex flex-col items-center gap-2">
+      <div className="mt-2 flex flex-col items-center gap-2">
         <div
           className={`flex items-center gap-2 px-4 py-2 rounded-full border text-sm font-medium backdrop-blur-md transition-all duration-300 shadow-lg ${stateTheme.badgeClass}`}
         >
@@ -354,11 +145,6 @@ export const NovaRobot: React.FC = () => {
           0%, 100% { transform: scaleY(1); opacity: 0.8; }
           50% { transform: scaleY(1.5); opacity: 1; }
         }
-        @keyframes float {
-          0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-12px); }
-        }
-        .animate-float { animation: float 3s ease-in-out infinite; }
       `}</style>
     </div>
   );
