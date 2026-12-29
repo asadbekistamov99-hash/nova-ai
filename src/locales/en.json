@@ -207,5 +207,22 @@
       "unsupported": "This file type is not supported.",
       "broken": "The file could not be read. It may be damaged or password-protected."
     }
+  },
+  "askAi": {
+    "errors": {
+      "noKey": "No API key. Add it under Settings → AI Models.",
+      "badKey": "The API key is wrong or lacks access.",
+      "limit": "The request limit or balance is used up.",
+      "offline": "Could not reach the server. Check the internet connection.",
+      "ollamaOffline": "Could not reach Ollama. Check that it is running on this computer.",
+      "noModels": "No models available. For Ollama, download a model first.",
+      "empty": "The AI returned an empty reply.",
+      "other": "The request failed."
+    },
+    "provider": "AI provider",
+    "model": "Model",
+    "you": "You",
+    "greeting": "Hello! Type your question.",
+    "placeholder": "Ask anything..."
   }
 }

@@ -207,5 +207,22 @@
       "unsupported": "Bu fayl turi qo'llab-quvvatlanmaydi.",
       "broken": "Faylni o'qib bo'lmadi. U buzilgan yoki parol bilan himoyalangan bo'lishi mumkin."
     }
+  },
+  "askAi": {
+    "errors": {
+      "noKey": "API kalit kiritilmagan. Sozlamalar → AI Modellari bo'limida kalitni kiriting.",
+      "badKey": "API kalit noto'g'ri yoki unga ruxsat berilmagan.",
+      "limit": "So'rovlar limiti yoki balans tugagan.",
+      "offline": "Serverga ulanib bo'lmadi. Internetni tekshiring.",
+      "ollamaOffline": "Ollama'ga ulanib bo'lmadi. Kompyuterda Ollama ishlab turganini tekshiring.",
+      "noModels": "Mavjud model topilmadi. Ollama uchun avval model yuklab oling.",
+      "empty": "AI bo'sh javob qaytardi.",
+      "other": "So'rov bajarilmadi."
+    },
+    "provider": "AI vositasi",
+    "model": "Model",
+    "you": "Siz",
+    "greeting": "Salom! Savolingizni yozing.",
+    "placeholder": "Savol yozing..."
   }
 }

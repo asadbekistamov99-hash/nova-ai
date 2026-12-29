@@ -1,217 +1,127 @@
-/**
- * AI Provider Service - Real API Integrations
- * Supports: Gemini, OpenAI, Claude (via Claude API), Ollama (local)
- */
+/** Direct API access to Gemini, OpenAI, Claude and a local Ollama server. */
+
+export type ProviderType = 'gemini' | 'openai' | 'claude' | 'ollama';
 
 export interface AIMessage {
   role: 'user' | 'assistant';
   content: string;
 }
 
-export interface AIResponse {
-  text: string;
-  model: string;
-  usage?: {
-    promptTokens: number;
-    completionTokens: number;
-  };
+export interface ProviderAccess {
+  type: ProviderType;
+  apiKey: string;
+  ollamaUrl: string;
 }
 
-export interface AIProviderConfig {
-  type: 'gemini' | 'openai' | 'claude' | 'ollama';
-  apiKey?: string;
-  model: string;
-  endpoint?: string; // For Ollama
+export type AIErrorCode = 'noKey' | 'badKey' | 'limit' | 'offline' | 'ollamaOffline' | 'noModels' | 'empty' | 'other';
+
+/** The code has a translation under askAi.errors.*; detail is the provider's own wording. */
+export class AIError extends Error {
+  constructor(public code: AIErrorCode, public detail = '') {
+    super(detail || code);
+  }
 }
 
-class AIProvider {
-  private config: AIProviderConfig;
+const GEMINI = 'https://generativelanguage.googleapis.com/v1beta';
+const OPENAI = 'https://api.openai.com/v1';
+const CLAUDE = 'https://api.anthropic.com/v1';
 
-  constructor(config: AIProviderConfig) {
-    this.config = config;
-  }
-
-  async sendMessage(messages: AIMessage[]): Promise<AIResponse> {
-    switch (this.config.type) {
-      case 'gemini':
-        return this.sendToGemini(messages);
-      case 'openai':
-        return this.sendToOpenAI(messages);
-      case 'claude':
-        return this.sendToClaude(messages);
-      case 'ollama':
-        return this.sendToOllama(messages);
-      default:
-        throw new Error(`Unknown provider: ${this.config.type}`);
-    }
-  }
-
-  private async sendToGemini(messages: AIMessage[]): Promise<AIResponse> {
-    if (!this.config.apiKey) {
-      throw new Error('Gemini API key not configured. Add it in Settings.');
-    }
-
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${this.config.model}:generateContent?key=${this.config.apiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: messages.map((m) => ({
-            role: m.role === 'user' ? 'user' : 'model',
-            parts: [{ text: m.content }],
-          })),
-        }),
-      }
-    );
-
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(`Gemini API error: ${error.error?.message || response.statusText}`);
-    }
-
-    const data = await response.json();
-    const textContent = data.candidates?.[0]?.content?.parts?.[0]?.text;
-
-    if (!textContent) {
-      throw new Error('No text content in Gemini response');
-    }
-
-    return {
-      text: textContent,
-      model: this.config.model,
-      usage: {
-        promptTokens: data.usageMetadata?.promptTokens || 0,
-        completionTokens: data.usageMetadata?.candidatesTokens || 0,
-      },
-    };
-  }
-
-  private async sendToOpenAI(messages: AIMessage[]): Promise<AIResponse> {
-    if (!this.config.apiKey) {
-      throw new Error('OpenAI API key not configured. Add it in Settings.');
-    }
-
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${this.config.apiKey}`,
-      },
-      body: JSON.stringify({
-        model: this.config.model,
-        messages,
-        temperature: 0.7,
-      }),
-    });
-
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(`OpenAI API error: ${error.error?.message || response.statusText}`);
-    }
-
-    const data = await response.json();
-    const textContent = data.choices?.[0]?.message?.content;
-
-    if (!textContent) {
-      throw new Error('No text content in OpenAI response');
-    }
-
-    return {
-      text: textContent,
-      model: this.config.model,
-      usage: {
-        promptTokens: data.usage?.prompt_tokens || 0,
-        completionTokens: data.usage?.completion_tokens || 0,
-      },
-    };
-  }
-
-  private async sendToClaude(messages: AIMessage[]): Promise<AIResponse> {
-    if (!this.config.apiKey) {
-      throw new Error('Claude API key not configured. Add it in Settings.');
-    }
-
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': this.config.apiKey,
+const headers = ({ type, apiKey }: ProviderAccess): Record<string, string> => {
+  switch (type) {
+    case 'gemini':
+      return { 'x-goog-api-key': apiKey };
+    case 'openai':
+      return { Authorization: `Bearer ${apiKey}` };
+    case 'claude':
+      return {
+        'x-api-key': apiKey,
         'anthropic-version': '2023-06-01',
-      },
-      body: JSON.stringify({
-        model: this.config.model,
-        max_tokens: 1024,
-        messages,
-      }),
-    });
-
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(`Claude API error: ${error.error?.message || response.statusText}`);
-    }
-
-    const data = await response.json();
-    const textContent = data.content?.[0]?.text;
-
-    if (!textContent) {
-      throw new Error('No text content in Claude response');
-    }
-
-    return {
-      text: textContent,
-      model: this.config.model,
-      usage: {
-        promptTokens: data.usage?.input_tokens || 0,
-        completionTokens: data.usage?.output_tokens || 0,
-      },
-    };
+        // Without this header the API refuses calls made from a browser window.
+        'anthropic-dangerous-direct-browser-access': 'true',
+      };
+    default:
+      return {};
   }
+};
 
-  private async sendToOllama(messages: AIMessage[]): Promise<AIResponse> {
-    const endpoint = this.config.endpoint || 'http://127.0.0.1:11434';
-
-    // Test if Ollama is running
-    try {
-      const healthCheck = await fetch(`${endpoint}/api/tags`, { method: 'GET' });
-      if (!healthCheck.ok) {
-        throw new Error('Ollama is not running');
-      }
-    } catch (err) {
-      throw new Error(
-        `Cannot connect to Ollama at ${endpoint}. Make sure Ollama is running: 'ollama serve'`
-      );
-    }
-
-    const response = await fetch(`${endpoint}/api/chat`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: this.config.model,
-        messages,
-        stream: false,
-      }),
+const request = async (access: ProviderAccess, url: string, body?: unknown, signal?: AbortSignal): Promise<any> => {
+  if (access.type !== 'ollama' && !access.apiKey) throw new AIError('noKey');
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: body ? 'POST' : 'GET',
+      headers: { ...headers(access), ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+      signal,
     });
-
-    if (!response.ok) {
-      throw new Error(`Ollama error: ${response.statusText}`);
-    }
-
-    const data = await response.json();
-    const textContent = data.message?.content;
-
-    if (!textContent) {
-      throw new Error('No text content in Ollama response');
-    }
-
-    return {
-      text: textContent,
-      model: this.config.model,
-    };
+  } catch (e) {
+    if (signal?.aborted) throw e;
+    throw new AIError(access.type === 'ollama' ? 'ollamaOffline' : 'offline');
   }
-}
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    const detail = String(data?.error?.message ?? data?.error ?? `HTTP ${response.status}`);
+    const badKey = response.status === 401 || response.status === 403 || /api key not valid/i.test(detail);
+    throw new AIError(badKey ? 'badKey' : response.status === 429 ? 'limit' : 'other', detail);
+  }
+  return data;
+};
 
-// Factory function
-export const createAIProvider = (config: AIProviderConfig): AIProvider => {
-  return new AIProvider(config);
+const ollama = (access: ProviderAccess) => access.ollamaUrl.replace(/\/+$/, '');
+
+/**
+ * Models the key can use, preferred one first. Asked from the provider,
+ * because fixed lists go out of date and retired names fail.
+ */
+export const listModels = async (access: ProviderAccess, signal?: AbortSignal): Promise<string[]> => {
+  let models: string[];
+  let preferred: RegExp | null = null;
+  if (access.type === 'gemini') {
+    const data = await request(access, `${GEMINI}/models?pageSize=1000`, undefined, signal);
+    models = (data?.models ?? [])
+      .filter((m: any) => m.supportedGenerationMethods?.includes('generateContent'))
+      .map((m: any) => String(m.name).replace(/^models\//, ''))
+      .filter((n: string) => /^gemini-/.test(n) && !/image|tts|audio|live|embedding|robotics|computer-use/.test(n));
+    preferred = /^gemini-flash-latest$/;
+  } else if (access.type === 'openai') {
+    const data = await request(access, `${OPENAI}/models`, undefined, signal);
+    models = (data?.data ?? [])
+      .sort((a: any, b: any) => (b.created ?? 0) - (a.created ?? 0))
+      .map((m: any) => String(m.id))
+      .filter((n: string) => /^(gpt-|o\d|chatgpt-)/.test(n) && !/audio|realtime|transcribe|tts|image|search|instruct|codex|deep-research/.test(n));
+    preferred = /^gpt-(?!.*(pro|nano))/;
+  } else if (access.type === 'claude') {
+    const data = await request(access, `${CLAUDE}/models?limit=100`, undefined, signal);
+    models = (data?.data ?? []).map((m: any) => String(m.id));
+    preferred = /sonnet/;
+  } else {
+    const data = await request(access, `${ollama(access)}/api/tags`, undefined, signal);
+    models = (data?.models ?? []).map((m: any) => String(m.name));
+  }
+  if (!models.length) throw new AIError('noModels');
+  const first = preferred && models.find((m) => preferred!.test(m));
+  return first ? [first, ...models.filter((m) => m !== first)] : models;
+};
+
+export const sendChat = async (
+  access: ProviderAccess, model: string, messages: AIMessage[], signal?: AbortSignal,
+): Promise<string> => {
+  let text: string | undefined;
+  if (access.type === 'gemini') {
+    const data = await request(access, `${GEMINI}/models/${encodeURIComponent(model)}:generateContent`, {
+      contents: messages.map((m) => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.content }] })),
+    }, signal);
+    text = data?.candidates?.[0]?.content?.parts?.filter((p: any) => !p.thought).map((p: any) => p.text ?? '').join('');
+  } else if (access.type === 'openai') {
+    const data = await request(access, `${OPENAI}/chat/completions`, { model, messages }, signal);
+    text = data?.choices?.[0]?.message?.content;
+  } else if (access.type === 'claude') {
+    const data = await request(access, `${CLAUDE}/messages`, { model, max_tokens: 8192, messages }, signal);
+    text = data?.content?.filter((b: any) => b.type === 'text').map((b: any) => b.text).join('');
+  } else {
+    const data = await request(access, `${ollama(access)}/api/chat`, { model, messages, stream: false }, signal);
+    text = data?.message?.content;
+  }
+  if (!text?.trim()) throw new AIError('empty');
+  return text;
 };

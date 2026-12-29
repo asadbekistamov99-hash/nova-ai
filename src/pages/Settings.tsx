@@ -103,10 +103,10 @@ export const Settings: React.FC = () => {
                 onChange={(e) => updateSettings({ activeProvider: e.target.value as any })}
                 className="w-full bg-[#050b1a] text-xs text-nova-cyan border border-nova-border rounded-xl px-3 py-2 focus:outline-none"
               >
-                <option value="gemini">Google Gemini (Gemini 2.5 Pro / Flash)</option>
-                <option value="openai">OpenAI (GPT-4o, o3-mini)</option>
-                <option value="claude">Anthropic Claude (Claude 3.5 Sonnet)</option>
-                <option value="ollama">Local Ollama (Llama 3 / Qwen 2.5 / Mistral)</option>
+                <option value="gemini">Google Gemini</option>
+                <option value="openai">OpenAI</option>
+                <option value="claude">Anthropic Claude</option>
+                <option value="ollama">Ollama</option>
               </select>
             </div>
 
@@ -166,7 +166,7 @@ export const Settings: React.FC = () => {
 
             <div className="p-3 rounded-xl bg-slate-900/60 border border-nova-border text-xs text-slate-300">
               <span className="font-semibold text-nova-cyan block mb-1">Secret Storage Security</span>
-              API Keys are stored in browser localStorage. Keep them private and never share publicly.
+              API keys are stored unencrypted in this Windows user's app data.
             </div>
           </div>
         )}
