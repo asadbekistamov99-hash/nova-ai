@@ -14,6 +14,7 @@ import { ClipboardView } from './modules/clipboard/ClipboardView';
 import { VoiceTypingView } from './modules/voice/VoiceTypingView';
 import { FileAiView } from './modules/file-ai/FileAiView';
 import { StudyView } from './modules/study/StudyView';
+import { TestView } from './modules/test/TestView';
 import { MeetingNotesView } from './modules/meeting/MeetingNotesView';
 import { useNavigation } from './stores/useNavigationStore';
 
@@ -40,6 +41,8 @@ export const App: React.FC = () => {
         return <FileAiView />;
       case 'study_mode':
         return <StudyView />;
+      case 'test_master':
+        return <TestView />;
       case 'meeting_notes':
         return <MeetingNotesView />;
       case 'settings':

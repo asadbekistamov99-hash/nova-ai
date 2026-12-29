@@ -1,6 +1,7 @@
 import { app, BrowserWindow, globalShortcut, Tray, Menu, nativeImage, ipcMain } from 'electron';
 import path from 'path';
 import fs from 'fs';
+import WordExtractor from 'word-extractor';
 
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
@@ -146,6 +147,12 @@ ipcMain.on('window-maximize', () => {
 
 ipcMain.on('window-close', () => {
   mainWindow?.hide();
+});
+
+// Old binary .doc files need Node, so the renderer sends their bytes here.
+ipcMain.handle('read-doc', async (_event, bytes: Uint8Array) => {
+  const doc = await new WordExtractor().extract(Buffer.from(bytes));
+  return doc.getBody();
 });
 
 app.whenReady().then(() => {

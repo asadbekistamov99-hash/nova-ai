@@ -11,6 +11,21 @@ export class IntentRouter {
   public static routeCommand(rawInput: string): IntentResult {
     const text = rawInput.trim().toLowerCase();
 
+    // 0. TEST MASTER patterns: taking or importing a test, not generating one
+    if (
+      /test (ustasi|master)|мастер тестов/.test(text) ||
+      /testni? (och|yech|boshla|ishla|import)|import (a )?test/.test(text) ||
+      /(open|start|take|run) (a |the |my )?test/.test(text) ||
+      /(открой|открыть|пройти|начать|начни|импорт\S*) тест/.test(text)
+    ) {
+      return {
+        intent: 'test_master',
+        confidence: 0.96,
+        parameters: {},
+        explanation: 'Test Master module requested',
+      };
+    }
+
     // 1. TRANSLATE patterns (EN, UZ, RU)
     if (
       text.includes('translate') ||

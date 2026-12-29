@@ -9,6 +9,7 @@ import {
   Mic,
   FileText,
   GraduationCap,
+  ListChecks,
   Users,
   ChevronRight,
   LayoutDashboard,
@@ -32,6 +33,7 @@ const MODULE_LIST: ModuleItem[] = [
   { id: 'voice_typing', labelKey: 'modules.voice_typing', icon: Mic },
   { id: 'file_ai', labelKey: 'modules.file_ai', icon: FileText },
   { id: 'study_mode', labelKey: 'modules.study_mode', icon: GraduationCap },
+  { id: 'test_master', labelKey: 'modules.test_master', icon: ListChecks },
   { id: 'meeting_notes', labelKey: 'modules.meeting_notes', icon: Users },
 ];
 
@@ -58,7 +60,7 @@ export const Sidebar: React.FC = () => {
 
         <div className="h-[1px] bg-nova-border/60 my-1"></div>
 
-        {/* 10 Primary Functional Modules */}
+        {/* 11 Primary Functional Modules */}
         <div className="flex flex-col gap-1">
           {MODULE_LIST.map((item) => {
             const Icon = item.icon;

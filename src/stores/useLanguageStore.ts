@@ -11,7 +11,8 @@ const translations: Record<Language, any> = {
   ru,
 };
 
-let currentLanguage: Language = 'en';
+const savedLanguage = localStorage.getItem('nova_language') as Language;
+let currentLanguage: Language = savedLanguage in translations ? savedLanguage : 'en';
 const listeners = new Set<(lang: Language) => void>();
 
 export const getLanguage = (): Language => currentLanguage;
@@ -61,13 +62,9 @@ export const t = (path: string, params?: Record<string, string>): string => {
 };
 
 export const useLanguage = () => {
-  const [lang, setLangState] = useState<Language>(() => {
-    const saved = localStorage.getItem('nova_language') as Language;
-    return saved && ['uz', 'en', 'ru'].includes(saved) ? saved : 'en';
-  });
+  const [lang, setLangState] = useState<Language>(currentLanguage);
 
   useEffect(() => {
-    currentLanguage = lang;
     const listener = (newLang: Language) => setLangState(newLang);
     listeners.add(listener);
     return () => {

@@ -11,14 +11,18 @@
     "desktop": "electron .",
     "electron:dev": "concurrently -k \"vite\" \"wait-on tcp:5173 && tsc -p tsconfig.electron.json && electron .\"",
     "electron:build": "npm run build && electron-builder",
-    "start": "vite"
+    "start": "vite",
+    "test": "esbuild tests/test_router.ts --bundle --platform=node --outfile=dist-tests/test_router.cjs --log-level=warning && node dist-tests/test_router.cjs && esbuild tests/test_parser.ts --bundle --platform=node --outfile=dist-tests/test_parser.cjs --log-level=warning && node dist-tests/test_parser.cjs"
   },
   "dependencies": {
     "clsx": "^2.1.1",
+    "fflate": "^0.8.4",
     "lucide-react": "^1.16.0",
+    "pdfjs-dist": "^4.10.38",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "tailwind-merge": "^3.0.2"
+    "tailwind-merge": "^3.0.2",
+    "word-extractor": "^1.0.4"
   },
   "devDependencies": {
     "@types/node": "^22.13.9",

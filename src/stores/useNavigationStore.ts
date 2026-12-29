@@ -11,6 +11,7 @@ export type NavModule =
   | 'voice_typing'
   | 'file_ai'
   | 'study_mode'
+  | 'test_master'
   | 'meeting_notes'
   | 'settings';
 

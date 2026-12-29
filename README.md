@@ -18,7 +18,7 @@ NOVA AI is a production-ready Windows desktop AI productivity assistant engineer
    - Full native localization for **Uzbek (O'zbek tili)**, **English**, and **Russian (Русский язык)**.
    - Instant language switching via the top navigation pill selector (`UZB | ENG | RUS`).
 
-3. **10 Primary Functional Modules**:
+3. **11 Primary Functional Modules**:
    - 💬 **Ask AI**: Streaming conversations with multi-model switcher (Gemini, OpenAI, Claude, Ollama).
    - 📸 **Screenshot AI**: Full screen, active window, and cropped region capture with vision comprehension.
    - 🌐 **Translate**: Bidirectional translation between UZB, ENG, RUS + Latin/Cyrillic script converter.
@@ -28,6 +28,7 @@ NOVA AI is a production-ready Windows desktop AI productivity assistant engineer
    - 🎙️ **Voice Typing**: Speech-to-text dictation with AI punctuation and direct insertion into active apps.
    - 📄 **File AI**: Multi-format document parser (PDF, DOCX, XLSX, TXT) with local extraction.
    - 🎓 **Study Mode**: Academic quiz generator, flashcard decks, high-yield summary notes across disciplines.
+   - ✅ **Test Master (Test Ustasi)**: Imports tests from DOCX, DOC, PDF, TXT, QST, QSZ and JSON; practice, exam and flashcard modes, mistake review, editor, export and AI prompts. Works offline.
    - 👥 **Meeting Notes**: Audio capture with explicit user consent, live speaker transcripts, and action items.
 
 4. **Animated AI Robot Assistant**:
@@ -71,7 +72,12 @@ npm run desktop
 npm run electron:build
 ```
 
-### 4. Run the Local Python Intelligence Engine (Optional Sidecar)
+### 4. Run the Tests
+```bash
+npm test
+```
+
+### 5. Run the Local Python Intelligence Engine (Optional Sidecar)
 ```bash
 cd backend
 py -m pip install -r requirements.txt
