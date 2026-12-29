@@ -117,14 +117,7 @@ setInterval(() => {
 }, 800);
 
 function createTray() {
-  // Generate a fallback 16x16 cyan dot icon if png doesn't exist
-  const icon = nativeImage.createFromBuffer(
-    Buffer.from(
-      'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAMklEQVQ4T2NkoBAwUqifYdQAYjTB0DAgWw1DLV7whQdGk0RzBwN2U0ZNYdQAijXQ3kAA/9gCH4gKk78AAAAASUVORK5CYII=',
-      'base64'
-    )
-  );
-
+  const icon = nativeImage.createFromPath(path.resolve(__dirname, '../dist/icon.png')).resize({ width: 32, height: 32, quality: 'best' });
   tray = new Tray(icon);
   tray.setToolTip('NOVA AI - Your Intelligent Companion');
 

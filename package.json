@@ -1,6 +1,6 @@
 {
   "name": "nova-ai",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "NOVA AI - Production-Ready Windows Desktop AI Assistant",
   "main": "dist-electron/main.js",
   "scripts": {
@@ -75,7 +75,8 @@
             "x64"
           ]
         }
-      ]
+      ],
+      "artifactName": "NOVA-AI-Setup-${version}.${ext}"
     },
     "nsis": {
       "oneClick": false,
@@ -83,7 +84,16 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "NOVA AI",
-      "uninstallDisplayName": "NOVA AI"
-    }
-  }
+      "uninstallDisplayName": "NOVA AI",
+      "installerLanguages": [
+        "en_US",
+        "ru_RU"
+      ],
+      "displayLanguageSelector": true,
+      "warningsAsErrors": false,
+      "differentialPackage": false
+    },
+    "copyright": "NOVA AI"
+  },
+  "author": "NOVA AI"
 }

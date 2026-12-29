@@ -1,0 +1,189 @@
+﻿# Header, don't edit
+NLF v6
+# Language ID
+1091
+# Font and size - dash (-) means default
+-
+-
+# Codepage - dash (-) means ASCII code page
+1252
+# RTL - anything else than RTL means LTR
+-
+# ^Branding
+NOVA AI
+# ^SetupCaption
+$(^Name) - o'rnatish
+# ^UninstallCaption
+$(^Name) - o'chirish
+# ^LicenseSubCaption
+: Litsenziya kelishuvi
+# ^ComponentsSubCaption
+: O'rnatish parametrlari
+# ^DirSubCaption
+: O'rnatish papkasi
+# ^InstallingSubCaption
+: O'rnatilmoqda
+# ^CompletedSubCaption
+: Tugadi
+# ^UnComponentsSubCaption
+: O'chirish parametrlari
+# ^UnDirSubCaption
+: O'chirish papkasi
+# ^ConfirmSubCaption
+: Tasdiqlash
+# ^UninstallingSubCaption
+: O'chirilmoqda
+# ^UnCompletedSubCaption
+: Tugadi
+# ^BackBtn
+< &Orqaga
+# ^NextBtn
+&Keyingi >
+# ^AgreeBtn
+&Roziman
+# ^AcceptBtn
+Litsenziya shartlariga &roziman
+# ^DontAcceptBtn
+Litsenziya shartlariga rozi &emasman
+# ^InstallBtn
+O'r&natish
+# ^UninstallBtn
+O'&chirish
+# ^CancelBtn
+Bekor qilish
+# ^CloseBtn
+&Yopish
+# ^BrowseBtn
+&Tanlash...
+# ^ShowDetailsBtn
+&Tafsilotlar
+# ^ClickNext
+Davom etish uchun Keyingi tugmasini bosing.
+# ^ClickInstall
+Boshlash uchun O'rnatish tugmasini bosing.
+# ^ClickUninstall
+Boshlash uchun O'chirish tugmasini bosing.
+# ^Name
+Nomi
+# ^Completed
+Tayyor
+# ^LicenseText
+$(^NameDA) dasturini o'rnatishdan oldin litsenziya kelishuvini o'qib chiqing.
+# ^LicenseTextCB
+$(^NameDA) dasturini o'rnatishdan oldin litsenziya kelishuvini o'qib chiqing.
+# ^LicenseTextRB
+$(^NameDA) dasturini o'rnatishdan oldin litsenziya kelishuvini o'qib chiqing.
+# ^UnLicenseText
+$(^NameDA) dasturini o'rnatishdan oldin litsenziya kelishuvini o'qib chiqing.
+# ^UnLicenseTextCB
+$(^NameDA) dasturini o'rnatishdan oldin litsenziya kelishuvini o'qib chiqing.
+# ^UnLicenseTextRB
+$(^NameDA) dasturini o'rnatishdan oldin litsenziya kelishuvini o'qib chiqing.
+# ^Custom
+Boshqa
+# ^ComponentsText
+O'rnatiladigan qismlarni tanlang. $_CLICK
+# ^ComponentsSubText1
+O'rnatish turini tanlang:
+# ^ComponentsSubText2_NoInstTypes
+O'rnatiladigan qismlarni tanlang:
+# ^ComponentsSubText2
+Yoki qo'shimcha qismlarni tanlang:
+# ^UnComponentsText
+O'chiriladigan qismlarni tanlang. $_CLICK
+# ^UnComponentsSubText1
+O'chirish turini tanlang:
+# ^UnComponentsSubText2_NoInstTypes
+O'chiriladigan qismlarni tanlang:
+# ^UnComponentsSubText2
+Yoki qo'shimcha qismlarni tanlang:
+# ^DirText
+$(^NameDA) quyidagi papkaga o'rnatiladi. Boshqa papka kerak bo'lsa, Tanlash tugmasini bosing. $_CLICK
+# ^DirSubText
+O'rnatish papkasi
+# ^DirBrowseText
+$(^NameDA) o'rnatiladigan papkani tanlang:
+# ^UnDirText
+$(^NameDA) quyidagi papkadan o'chiriladi. $_CLICK
+# ^UnDirSubText
+""
+# ^UnDirBrowseText
+$(^NameDA) o'chiriladigan papkani tanlang:
+# ^SpaceAvailable
+"Bo'sh joy: "
+# ^SpaceRequired
+"Kerakli joy: "
+# ^UninstallingText
+$(^NameDA) quyidagi papkadan o'chiriladi. $_CLICK
+# ^UninstallingSubText
+O'chirilmoqda:
+# ^FileError
+Faylni yozib bo'lmadi: \r\n\t"$0"\r\nTo'xtatish - o'rnatishni to'xtatadi;\r\nQaytarish - yana urinib ko'radi;\r\nO'tkazish - shu faylni o'tkazib yuboradi.
+# ^FileError_NoIgnore
+Faylni yozib bo'lmadi: \r\n\t"$0"\r\nQaytarish - yana urinib ko'radi;\r\nBekor qilish - o'rnatishni to'xtatadi.
+# ^CantWrite
+"Yozib bo'lmadi: "
+# ^CopyFailed
+Nusxalab bo'lmadi
+# ^CopyTo
+"Nusxalash: "
+# ^Registering
+"Ro'yxatga olish: "
+# ^Unregistering
+"Ro'yxatdan chiqarish: "
+# ^SymbolNotFound
+"Belgi topilmadi: "
+# ^CouldNotLoad
+"Yuklab bo'lmadi: "
+# ^CreateFolder
+"Papka yaratish: "
+# ^CreateShortcut
+"Yorliq yaratish: "
+# ^CreatedUninstaller
+"O'chirish dasturi yaratildi: "
+# ^Delete
+"Faylni o'chirish: "
+# ^DeleteOnReboot
+"Qayta yoqilganda o'chiriladi: "
+# ^ErrorCreatingShortcut
+"Yorliq yaratilmadi: "
+# ^ErrorCreating
+"Yaratilmadi: "
+# ^ErrorDecompressing
+Fayllarni ochib bo'lmadi. O'rnatuvchi fayl buzilgan bo'lishi mumkin.
+# ^ErrorRegistering
+DLL ro'yxatga olinmadi
+# ^ExecShell
+"Ochish: "
+# ^Exec
+"Bajarish: "
+# ^Extract
+"Ochish: "
+# ^ErrorWriting
+"Ochish: faylga yozib bo'lmadi "
+# ^InvalidOpcode
+O'rnatuvchi fayl buzilgan
+# ^NoOLE
+"OLE topilmadi: "
+# ^OutputFolder
+"Papka: "
+# ^RemoveFolder
+"Papkani o'chirish: "
+# ^RenameOnReboot
+"Qayta yoqilganda nomi o'zgaradi: "
+# ^Rename
+"Nomini o'zgartirish: "
+# ^Skipped
+"O'tkazib yuborildi: "
+# ^CopyDetails
+Tafsilotlarni nusxalash
+# ^LogInstall
+O'rnatish jarayonini yozib borish
+# byte
+B
+# kilo
+ K
+# mega
+ M
+# giga
+ G
