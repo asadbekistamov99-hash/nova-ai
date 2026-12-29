@@ -488,7 +488,7 @@
     "wallpaper": "Fon rasmlari 4K",
     "clock": "Ekrandagi soat",
     "mouse": "Sichqoncha",
-    "drawing": "Chizilmoqda...",
+    "drawing": "Qo'yilmoqda...",
     "done": "Qo'yildi",
     "failed": "Bajarilmadi. Bu faqat Windows'da ishlaydi.",
     "own": "Rasm qo'shish",
@@ -506,18 +506,14 @@
       "glass": "Shisha"
     },
     "walls": {
-      "aurora": "Shimol yog'dusi",
-      "mountains": "Tog'lar",
-      "nebula": "Tumanlik",
-      "planet": "Sayyora",
-      "silkBlue": "Moviy ipak",
-      "silkFire": "Olov ipak",
-      "girih": "Samarqand",
-      "neonGrid": "Neon shahar yo'li",
-      "dunes": "Qizilqum",
-      "forest": "O'rmon",
-      "crystal": "Kristall",
-      "nova": "NOVA"
+      "crown": "Olov toj",
+      "chrome": "Xrom odam",
+      "car": "Qora sportkar",
+      "peak": "Tungi cho'qqi",
+      "knight": "Ritsar",
+      "fuji": "Qizil bog'",
+      "wave": "Qora to'lqin",
+      "greenCar": "Yashil sportkar"
     },
     "cursors": {
       "normal": "Odatdagi",
@@ -532,7 +528,6 @@
       "own": "O'zimniki"
     },
     "ownCursor": "Qo'shish",
-    "ready": "Tayyor rasmlar",
     "adding": "Qo'shilmoqda...",
     "added": "Qo'shildi",
     "badPicture": "Ba'zi rasmlar ochilmadi",

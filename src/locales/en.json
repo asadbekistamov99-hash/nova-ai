@@ -488,7 +488,7 @@
     "wallpaper": "4K wallpapers",
     "clock": "Desktop clock",
     "mouse": "Mouse",
-    "drawing": "Drawing...",
+    "drawing": "Setting...",
     "done": "Done",
     "failed": "It did not work. This works only on Windows.",
     "own": "Add pictures",
@@ -506,18 +506,14 @@
       "glass": "Glass"
     },
     "walls": {
-      "aurora": "Aurora",
-      "mountains": "Mountains",
-      "nebula": "Nebula",
-      "planet": "Planet",
-      "silkBlue": "Blue silk",
-      "silkFire": "Fire silk",
-      "girih": "Samarkand",
-      "neonGrid": "Neon grid",
-      "dunes": "Dunes",
-      "forest": "Forest",
-      "crystal": "Crystal",
-      "nova": "NOVA"
+      "crown": "Crown of fire",
+      "chrome": "Chrome man",
+      "car": "Black sports car",
+      "peak": "Night peak",
+      "knight": "Knight",
+      "fuji": "Red garden",
+      "wave": "Black wave",
+      "greenCar": "Green sports car"
     },
     "cursors": {
       "normal": "Normal",
@@ -532,7 +528,6 @@
       "own": "Mine"
     },
     "ownCursor": "Add",
-    "ready": "Built-in pictures",
     "adding": "Adding...",
     "added": "Added",
     "badPicture": "Some pictures could not be opened",
