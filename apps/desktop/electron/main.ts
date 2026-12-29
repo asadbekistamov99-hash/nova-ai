@@ -1,7 +1,8 @@
 import {
+  dialog,
   app, BrowserWindow, clipboard, desktopCapturer, globalShortcut, ipcMain, Menu, nativeImage, screen, session, Tray,
 } from 'electron';
-import { execFile } from 'child_process';
+import { execFile, execFileSync } from 'child_process';
 import path from 'path';
 import fs from 'fs';
 import WordExtractor from 'word-extractor';
@@ -242,11 +243,49 @@ ipcMain.on('sync-settings', (_event, next: Partial<typeof shell>) => {
   }
 });
 
-// Two copies would fight over the same storage, shortcuts and tray.
-if (!app.requestSingleInstanceLock()) {
-  app.exit(0);
-}
-app.on('second-instance', showWindow);
+// Two copies would fight over the same storage, shortcuts and tray. The same
+// version only shows its window; another version makes way for the one just
+// opened, or a new download would seem to be the old program.
+const runningFile = path.join(app.getPath('userData'), 'running.json');
+const takeOver = (): boolean => {
+  const lock = () => app.requestSingleInstanceLock({ version: app.getVersion() });
+  if (lock()) return true;
+  let running: { pid?: number; version?: string } = {};
+  try {
+    running = JSON.parse(fs.readFileSync(runningFile, 'utf8'));
+  } catch {
+    // 1.1.0 and earlier leave no such file.
+  }
+  if (running.version === app.getVersion()) return false;
+  const waitForLock = (ms: number) => {
+    for (const end = Date.now() + ms; Date.now() < end; ) {
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250);
+      if (lock()) return true;
+    }
+    return false;
+  };
+  if (running.version && waitForLock(4000)) return true; // it closes by itself
+  try {
+    if (process.platform === 'win32') {
+      const taskkill = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'taskkill.exe');
+      execFileSync(taskkill, ['/F', '/IM', path.basename(process.execPath), '/FI', `PID ne ${process.pid}`], { windowsHide: true, stdio: 'ignore' });
+    } else if (running.pid) process.kill(running.pid, 'SIGKILL');
+  } catch {
+    // Started as administrator, perhaps; the message below explains.
+  }
+  if (waitForLock(4000)) return true;
+  dialog.showErrorBox('NOVA AI', "NOVA AI'ning boshqa versiyasi ishlab turibdi. Uni soat yonidagi belgisidan yoping va qayta oching.\n\nAnother version of NOVA AI is running. Quit it from its icon near the clock, then open this one again.");
+  return false;
+};
+if (takeOver()) {
+  fs.mkdirSync(path.dirname(runningFile), { recursive: true });
+  fs.writeFileSync(runningFile, JSON.stringify({ pid: process.pid, version: app.getVersion() }));
+} else app.exit(0);
+app.on('second-instance', (_event, _argv, _cwd, data) => {
+  const version = (data as { version?: string } | undefined)?.version;
+  if (version && version !== app.getVersion()) app.quit();
+  else showWindow();
+});
 app.setAppUserModelId('com.nova.ai');
 
 app.whenReady().then(() => {
