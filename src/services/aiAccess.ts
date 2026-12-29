@@ -44,7 +44,8 @@ const modelLists = new Map<string, string[]>();
 export const resolveModel = async (access: ProviderAccess): Promise<string> => {
   const key = JSON.stringify(access);
   const list = modelLists.get(key) ?? (await listModels(access));
-  modelLists.set(key, list);
+  // Local models come and go while the app is open.
+  if (access.type !== 'ollama') modelLists.set(key, list);
   return pickModel(access.type, list);
 };
 

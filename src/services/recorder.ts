@@ -55,6 +55,7 @@ export const isRecording = () => active;
 /** Errors: 'mic' (no access or device), 'busy' (already recording), 'system' (no computer sound). */
 export const startRecording = async (o: Options): Promise<Recording> => {
   if (active) throw new Error('busy');
+  getSpeechAccess(getSettings()); // no key or private mode: say so before anyone speaks
   active = true;
   const streams: MediaStream[] = [];
   let ctx: AudioContext | null = null;

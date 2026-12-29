@@ -1,6 +1,6 @@
 {
   "name": "nova-ai",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "NOVA AI - Production-Ready Windows Desktop AI Assistant",
   "main": "dist-electron/main.js",
   "scripts": {
@@ -12,7 +12,7 @@
     "electron:dev": "concurrently -k \"vite\" \"wait-on tcp:5173 && tsc -p tsconfig.electron.json && electron .\"",
     "electron:build": "npm run build && electron-builder",
     "start": "vite",
-    "test": "npm run test:unit -- router && npm run test:unit -- parser && npm run test:unit -- translit && npm run test:unit -- clips",
+    "test": "npm run test:unit -- router && npm run test:unit -- parser && npm run test:unit -- translit && npm run test:unit -- clips && npm run test:unit -- study",
     "test:unit": "node tests/run.cjs"
   },
   "dependencies": {

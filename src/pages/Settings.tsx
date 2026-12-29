@@ -201,7 +201,7 @@ export const Settings: React.FC = () => {
               </div>
               <div>
                 <h3 className="text-sm font-bold text-white">NOVA AI</h3>
-                <span className="text-[11px] text-slate-400 font-mono">{t('settings.version')} 1.0.0</span>
+                <span className="text-[11px] text-slate-400 font-mono">{t('settings.version')} {__APP_VERSION__}</span>
               </div>
             </div>
             <p>{t('settings.aboutText')}</p>

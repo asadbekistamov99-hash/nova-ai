@@ -243,7 +243,10 @@
       "empty": "The AI returned an empty reply.",
       "other": "The request failed.",
       "noSpeech": "Speech to text needs a Gemini or OpenAI key. Add it under Settings → AI Models.",
-      "speechPrivate": "Private mode keeps recordings off the internet, so speech to text is off."
+      "speechPrivate": "Private mode keeps recordings off the internet, so speech to text is off.",
+      "noVision": "This Ollama model cannot see pictures. Download one that can, or use \"Extract text\".",
+      "tooLong": "The text is too long for Ollama. Send it in parts or choose a cloud model such as Gemini.",
+      "busyServer": "The AI server is busy right now. Try again shortly."
     },
     "provider": "AI provider",
     "model": "Model",
@@ -371,7 +374,8 @@
       "insert": "Insert into previous window",
       "insertHint": "Pastes the text into the program you used last",
       "insertFailed": "Could not paste automatically. The text is copied: press Ctrl+V.",
-      "clear": "Clear"
+      "clear": "Clear",
+      "kept": "The recording is still kept."
     },
     "meet": {
       "recording": "Recording",

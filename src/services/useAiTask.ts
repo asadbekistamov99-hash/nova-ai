@@ -40,13 +40,13 @@ export const useAiTask = (name: string) => {
   const patch = (p: Partial<Task>) => putKept(key, { ...((values.get(key) as Task) ?? IDLE), ...p });
 
   /** Sends one prompt; resolves with the reply, or null after an error. */
-  const run = async (prompt: string, images?: string[]): Promise<string | null> => {
+  const run = async (prompt: string, images?: string[], schema?: object): Promise<string | null> => {
     if ((values.get(key) as Task)?.busy) return null;
     patch({ busy: true, error: null });
     setRobotState('THINKING');
     try {
       const access = getAccess(getSettings());
-      const { text, truncated } = await sendChat(access, await resolveModel(access), [{ role: 'user', content: prompt, images }]);
+      const { text, truncated } = await sendChat(access, await resolveModel(access), [{ role: 'user', content: prompt, images }], undefined, schema);
       patch({ busy: false, output: text, truncated });
       triggerRobotPulse('SUCCESS', 1500);
       return text;

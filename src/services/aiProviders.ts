@@ -21,7 +21,7 @@ export interface ProviderAccess {
   ollamaUrl: string;
 }
 
-export type AIErrorCode = 'noKey' | 'badKey' | 'limit' | 'offline' | 'ollamaOffline' | 'noModels' | 'empty' | 'noSpeech' | 'speechPrivate' | 'other';
+export type AIErrorCode = 'noKey' | 'badKey' | 'limit' | 'offline' | 'ollamaOffline' | 'noModels' | 'empty' | 'noSpeech' | 'speechPrivate' | 'noVision' | 'tooLong' | 'busyServer' | 'other';
 
 /** The code has a translation under askAi.errors.*; detail is the provider's own wording. */
 export class AIError extends Error {
@@ -61,25 +61,48 @@ const headers = ({ type, apiKey }: ProviderAccess): Record<string, string> => {
   }
 };
 
+/** Joins Ollama's stream, which keeps slow computers from running into a timeout. */
+const readStream = async (response: Response) => {
+  let content = '';
+  let last: any = null;
+  try {
+    for (const line of (await response.text()).split('\n')) {
+      if (!line.trim()) continue;
+      last = JSON.parse(line);
+      if (last.error) throw new AIError('other', String(last.error));
+      content += last.message?.content ?? '';
+    }
+  } catch (e) {
+    throw e instanceof AIError ? e : new AIError('ollamaOffline');
+  }
+  return { ...last, message: { content } };
+};
+
 const request = async (access: ProviderAccess, url: string, body?: unknown, signal?: AbortSignal): Promise<any> => {
   if (access.type !== 'ollama' && !access.apiKey) throw new AIError('noKey');
   let response: Response;
-  try {
-    response = await fetch(url, {
-      method: body ? 'POST' : 'GET',
-      headers: { ...headers(access), ...(body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}) },
-      body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
-      signal,
-    });
-  } catch (e) {
-    if (signal?.aborted) throw e;
-    throw new AIError(access.type === 'ollama' ? 'ollamaOffline' : 'offline');
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      response = await fetch(url, {
+        method: body ? 'POST' : 'GET',
+        headers: { ...headers(access), ...(body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}) },
+        body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
+        signal,
+      });
+    } catch (e) {
+      if (signal?.aborted) throw e;
+      throw new AIError(access.type === 'ollama' ? 'ollamaOffline' : 'offline');
+    }
+    // Overloaded for a moment, which is common with free Gemini keys.
+    if (![502, 503, 529].includes(response.status) || access.type === 'ollama' || attempt === 2) break;
+    await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
   }
+  if (response.ok && response.headers.get('content-type')?.includes('ndjson')) return readStream(response);
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     const detail = String(data?.error?.message ?? data?.error ?? `HTTP ${response.status}`);
     const badKey = response.status === 401 || response.status === 403 || /api key not valid/i.test(detail);
-    throw new AIError(badKey ? 'badKey' : response.status === 429 ? 'limit' : 'other', detail);
+    throw new AIError(badKey ? 'badKey' : response.status === 429 ? 'limit' : [502, 503, 529].includes(response.status) ? 'busyServer' : 'other', detail);
   }
   return data;
 };
@@ -122,6 +145,8 @@ export const listModels = async (access: ProviderAccess, signal?: AbortSignal): 
 
 export const sendChat = async (
   access: ProviderAccess, model: string, messages: AIMessage[], signal?: AbortSignal,
+  /** JSON schema of the reply; only Ollama is held to it. */
+  schema?: object,
 ): Promise<AIReply> => {
   let text: string | undefined;
   let truncated = false;
@@ -163,22 +188,32 @@ export const sendChat = async (
     text = data?.content?.filter((b: any) => b.type === 'text').map((b: any) => b.text).join('');
     truncated = data?.stop_reason === 'max_tokens';
   } else {
+    // Ollama silently drops what does not fit its context, so size it to the
+    // prompt (Uzbek and Russian take about one token per 2.5 characters).
+    const input = Math.ceil(messages.reduce((n, m) => n + m.content.length + (m.images?.length ?? 0) * 4000, 0) / 2.5);
+    const needed = input + Math.min(8192, Math.max(schema ? 8192 : 2048, input)); // the reply shares the context
+    if (input > 32768) throw new AIError('tooLong');
+    if (messages.some((m) => m.images?.length)) {
+      const info = await request(access, `${ollama(access)}/api/show`, { model }, signal);
+      if (Array.isArray(info?.capabilities) && !info.capabilities.includes('vision')) throw new AIError('noVision', model);
+    }
     const data = await request(access, `${ollama(access)}/api/chat`, {
       model,
-      stream: false,
-      // Ollama silently drops what does not fit its small default context.
-      options: { num_ctx: Math.min(32768, Math.max(4096, Math.ceil(messages.reduce((n, m) => n + m.content.length, 0) / 3) + 2048)) },
+      stream: true,
+      ...(schema ? { format: schema } : {}),
+      options: { num_ctx: Math.max(4096, needed) },
       messages: messages.map((m) => ({
         role: m.role,
         content: m.content,
         ...(m.images?.length ? { images: m.images.map((url) => splitDataUrl(url).data) } : {}),
       })),
     }, signal);
-    text = data?.message?.content;
+    text = data?.message?.content?.replace(/^\s*<think>[\s\S]*?<\/think>\s*/, '');
     truncated = data?.done_reason === 'length';
   }
   if (!text?.trim()) throw new AIError('empty');
-  return { text, truncated };
+  // Small models repeat the marks that quote() puts around the material.
+  return { text: text.trim().replace(/^<text>\s*|\s*<\/text>$/g, ''), truncated };
 };
 
 /** Speech to text for one WAV recording; Gemini and OpenAI only. */

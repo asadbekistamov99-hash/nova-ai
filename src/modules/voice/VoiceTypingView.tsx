@@ -9,12 +9,37 @@ import { t, useLanguage } from '../../stores/useLanguageStore';
 import { setRobotState, triggerRobotPulse } from '../../stores/useRobotStore';
 
 type Phase = 'idle' | 'starting' | 'recording' | 'writing';
+/** Keeps one request under Gemini's 20 MB limit. */
+const PART_MINUTES = 5;
 let recording: Recording | null = null;
-const fail = (e: unknown) => {
+let queue: Promise<unknown> = Promise.resolve();
+/** Recorded parts whose text has not arrived yet, oldest first. */
+let waiting: Blob[] = [];
+
+const report = (e: unknown) => {
   const key = recordError(e);
   putKept('voice.error', key ? t(key) : explainError(e));
-  putKept('voice.phase', 'idle');
   triggerRobotPulse('ERROR', 2000);
+};
+
+/** Turns the waiting parts into text; what fails stays for another try. */
+const write = (lang: SpeechLang, polish: boolean) => {
+  queue = queue.then(async () => {
+    try {
+      while (waiting.length) {
+        const text = await speechToText(waiting[0], lang, polish ? 'polished' : 'plain');
+        waiting = waiting.slice(1);
+        const before = readKept<string>('voice.text', '');
+        if (text) putKept('voice.text', before && !/\s$/.test(before) ? `${before} ${text}` : before + text);
+        putKept('voice.error', text ? '' : t('aiTools.record.nothing'));
+        if (!recording) triggerRobotPulse(text ? 'SUCCESS' : 'IDLE', 1200);
+      }
+    } catch (e) {
+      report(e);
+    }
+    putKept('voice.failed', waiting.length > 0);
+    if (!recording) putKept('voice.phase', 'idle');
+  });
 };
 
 const start = async (lang: SpeechLang, polish: boolean) => {
@@ -22,26 +47,30 @@ const start = async (lang: SpeechLang, polish: boolean) => {
   putKept('voice.phase', 'starting');
   try {
     recording = await startRecording({
-      onPart: async (blob) => {
-        putKept('voice.phase', 'writing');
-        setRobotState('THINKING');
-        try {
-          const text = await speechToText(blob, lang, polish ? 'polished' : 'plain');
-          const before = readKept<string>('voice.text', '');
-          putKept('voice.text', before && text ? `${before.trimEnd()}${/\n$/.test(before) ? '\n' : ' '}${text}` : before || text);
-          putKept('voice.error', text ? '' : t('aiTools.record.nothing'));
-          putKept('voice.phase', 'idle');
-          triggerRobotPulse(text ? 'SUCCESS' : 'IDLE', 1200);
-        } catch (e) {
-          fail(e);
-        }
+      splitMinutes: PART_MINUTES,
+      onPart: (blob) => {
+        waiting = [...waiting, blob];
+        write(lang, polish);
       },
     });
     putKept('voice.phase', 'recording');
     setRobotState('LISTENING');
   } catch (e) {
-    fail(e);
+    report(e);
+    putKept('voice.phase', 'idle');
   }
+};
+const stop = async () => {
+  const own = recording;
+  recording = null;
+  putKept('voice.phase', 'writing');
+  setRobotState('THINKING');
+  await own?.stop();
+};
+const retry = (lang: SpeechLang, polish: boolean) => {
+  putKept('voice.error', '');
+  putKept('voice.phase', 'writing');
+  write(lang, polish);
 };
 
 export const VoiceTypingView: React.FC = () => {
@@ -51,6 +80,7 @@ export const VoiceTypingView: React.FC = () => {
   const [phase] = useKept<Phase>('voice.phase', 'idle');
   const [error] = useKept('voice.error', '');
   const [text, setText] = useKept('voice.text', '');
+  const [failed] = useKept('voice.failed', false);
   const isOn = phase === 'recording';
 
   return (
@@ -69,7 +99,7 @@ export const VoiceTypingView: React.FC = () => {
         <button
           type="button" data-testid="record" disabled={phase === 'starting' || phase === 'writing'}
           aria-label={tr(isOn ? 'aiTools.voice.stop' : 'aiTools.voice.start')}
-          onClick={() => (isOn ? recording?.stop() : start(lang, polish))}
+          onClick={() => (isOn ? stop() : start(lang, polish))}
           className={`w-14 h-14 rounded-full flex items-center justify-center text-white transition-all disabled:opacity-60 ${isOn ? 'bg-red-600 animate-pulse' : 'bg-gradient-to-r from-nova-blue to-nova-cyan shadow-glow-pill'}`}
         >
           {phase === 'writing' ? <Loader2 className="w-6 h-6 animate-spin" /> : isOn ? <Square className="w-5 h-5 fill-current" /> : <Mic className="w-6 h-6" />}
@@ -80,6 +110,12 @@ export const VoiceTypingView: React.FC = () => {
         </div>
       </div>
       <AiErrorNote error={error || null} />
+      {failed && phase === 'idle' && (
+        <div className="flex items-center gap-2 text-xs text-slate-300">
+          <span>{tr('aiTools.voice.kept')}</span>
+          <button type="button" data-testid="voice-retry" onClick={() => retry(lang, polish)} className={chip(true)}>{tr('aiTools.meet.retry')}</button>
+        </div>
+      )}
       <div className="flex-1 min-h-0 rounded-xl glass-panel p-3 bg-[#081533]/80 flex flex-col">
         <div className="flex items-center gap-2 mb-2">
           <span className="flex-1 text-xs font-semibold text-nova-cyan">{tr('aiTools.result')}</span>

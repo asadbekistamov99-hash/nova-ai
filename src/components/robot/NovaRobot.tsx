@@ -84,15 +84,15 @@ export const NovaRobot: React.FC = () => {
       ></div>
 
       {/* Main Character Stage with Audio Waveforms */}
-      <div className="relative flex items-center justify-center gap-8 w-full max-w-2xl">
+      <div className="relative flex items-center justify-center gap-2 w-full max-w-2xl">
         {/* Left Audio Waveform Bars */}
-        <div className="flex items-end gap-1 h-40 px-3">
+        <div className="flex flex-1 min-w-0 items-end gap-1 h-40 overflow-hidden">
           {leftWaveforms.map((h, idx) => {
             const isWaveActive = robotState === 'LISTENING' || robotState === 'SPEAKING';
             return (
               <div
                 key={`left-wave-${idx}`}
-                className="w-2 rounded-full bg-gradient-to-t from-nova-blue via-nova-cyan to-cyan-300 transition-all duration-300 shadow-lg"
+                className="w-2 shrink rounded-full bg-gradient-to-t from-nova-blue via-nova-cyan to-cyan-300 transition-all duration-300 shadow-lg"
                 style={{
                   height: isWaveActive ? `${Math.max(10, h * (0.7 + Math.sin(idx) * 0.3))}px` : '8px',
                   opacity: isWaveActive ? 0.95 : 0.3,
@@ -314,13 +314,13 @@ export const NovaRobot: React.FC = () => {
         </div>
 
         {/* Right Audio Waveform Bars */}
-        <div className="flex items-end gap-1 h-40 px-3">
+        <div className="flex flex-1 min-w-0 items-end gap-1 h-40 overflow-hidden">
           {rightWaveforms.map((h, idx) => {
             const isWaveActive = robotState === 'LISTENING' || robotState === 'SPEAKING';
             return (
               <div
                 key={`right-wave-${idx}`}
-                className="w-2 rounded-full bg-gradient-to-t from-nova-cyan via-nova-blue to-cyan-300 transition-all duration-300 shadow-lg"
+                className="w-2 shrink rounded-full bg-gradient-to-t from-nova-cyan via-nova-blue to-cyan-300 transition-all duration-300 shadow-lg"
                 style={{
                   height: isWaveActive ? `${Math.max(10, h * (0.7 + Math.sin(idx) * 0.3))}px` : '8px',
                   opacity: isWaveActive ? 0.95 : 0.3,

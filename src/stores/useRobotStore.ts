@@ -20,14 +20,17 @@ let currentState: RobotStoreState = {
 
 const listeners = new Set<(state: RobotStoreState) => void>();
 
+let pulse: ReturnType<typeof setTimeout> | undefined;
+
 export const setRobotState = (state: RobotState, customMessage?: string) => {
+  clearTimeout(pulse); // a finished pulse must not reset a newer state
   currentState = { state, customMessage };
   listeners.forEach((fn) => fn(currentState));
 };
 
 export const triggerRobotPulse = (nextState: RobotState, durationMs = 2500, returnState: RobotState = 'IDLE') => {
   setRobotState(nextState);
-  setTimeout(() => {
+  pulse = setTimeout(() => {
     setRobotState(returnState);
   }, durationMs);
 };

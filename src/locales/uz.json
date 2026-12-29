@@ -243,7 +243,10 @@
       "empty": "AI bo'sh javob qaytardi.",
       "other": "So'rov bajarilmadi.",
       "noSpeech": "Ovozni matnga aylantirish uchun Gemini yoki OpenAI kaliti kerak. Sozlamalar → AI Modellari bo'limida kiriting.",
-      "speechPrivate": "Maxfiy rejimda ovoz internetga yuborilmaydi, shuning uchun ovozli kiritish o'chiq."
+      "speechPrivate": "Maxfiy rejimda ovoz internetga yuborilmaydi, shuning uchun ovozli kiritish o'chiq.",
+      "noVision": "Bu Ollama modeli rasmni ko'ra olmaydi. Rasm tushunadigan model yuklab oling yoki \"Matnni ajratish\" tugmasini ishlating.",
+      "tooLong": "Matn Ollama uchun juda uzun. Uni bo'laklab yuboring yoki Gemini kabi bulutli modelni tanlang.",
+      "busyServer": "AI serveri hozir band. Birozdan keyin qayta urinib ko'ring."
     },
     "provider": "AI vositasi",
     "model": "Model",
@@ -371,7 +374,8 @@
       "insert": "Oldingi oynaga qo'yish",
       "insertHint": "Matn siz oxirgi ishlagan dasturga qo'yiladi",
       "insertFailed": "Avtomatik qo'yib bo'lmadi. Matn nusxalandi: Ctrl+V bosing.",
-      "clear": "Tozalash"
+      "clear": "Tozalash",
+      "kept": "Yozuv saqlab turilibdi."
     },
     "meet": {
       "recording": "Yozib olinmoqda",

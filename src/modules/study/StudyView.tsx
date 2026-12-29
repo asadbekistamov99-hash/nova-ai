@@ -2,11 +2,13 @@ import React from 'react';
 import { BookOpen, GraduationCap, HelpCircle, Layers } from 'lucide-react';
 import { AiErrorNote, chip, CopyIcon, inputStyle, RunButton } from '../../components/ai/AiParts';
 import { DocumentPicker, PickedDocument } from '../../components/ai/DocumentPicker';
+import { getAccess } from '../../services/aiAccess';
+import { getSettings } from '../../stores/useSettingsStore';
 import { MAX_CHARS } from '../../services/documentText';
 import { languageName, PLAIN, quote, useAiTask, useKept } from '../../services/useAiTask';
 import { useLanguage } from '../../stores/useLanguageStore';
 import { getActiveModule, useNavigation } from '../../stores/useNavigationStore';
-import { parseText } from '../test/parser';
+import { cardSchema, quizSchema, readQuestions } from './aiQuestions';
 import { addTest, getState, load, setState, startRun } from '../test/store';
 
 type Kind = 'quiz' | 'flashcards' | 'notes';
@@ -39,15 +41,23 @@ export const StudyView: React.FC = () => {
       if (text) setNotes(text);
       return;
     }
+    const local = getAccess(getSettings()).type === 'ollama';
+    const localPrompt = `Make ${amount} ${kind === 'quiz' ? 'different multiple-choice questions' : 'different flashcards'} on "${subject}" in ${languageName(language)}, level: ${levelName}. ` +
+      (kind === 'quiz'
+        ? 'Give the correct answer, three wrong answers that differ from it, and a one-sentence explanation. Check that the correct answer is really right.'
+        : 'Put the term or question in "question" and a short answer in "correct".');
     const prompt =
       kind === 'quiz'
         ? t('test.prompt.body', { topic: subject, count: String(amount), options: '4', level: levelName })
         : `Make ${amount} flashcards on "${subject}" in ${languageName(language)}, level: ${levelName}. ` +
           'Use only this format, with no numbering, headings or comments. Each card is two lines, ' +
           'followed by an empty line:\n\n?Term or question\n+Short answer or definition';
-    const text = await task.run(prompt + material);
+    const text = await task.run(
+      (local ? localPrompt : prompt) + material, undefined,
+      local ? (kind === 'quiz' ? quizSchema : cardSchema)(amount) : undefined,
+    );
     if (!text) return;
-    const questions = parseText(text);
+    const questions = readQuestions(text, kind === 'quiz' ? 2 : 1);
     if (!questions.length) {
       task.setError(`${t('aiTools.badQuiz')}\n${text.slice(0, 300)}`);
       return;
