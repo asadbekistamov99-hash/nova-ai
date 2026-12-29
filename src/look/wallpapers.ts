@@ -353,7 +353,7 @@ export const wallpaperSize = () => {
 export const toJpeg = async (canvas: HTMLCanvasElement) =>
   new Uint8Array(await (await new Promise<Blob>((ok, no) => canvas.toBlob((b) => (b ? ok(b) : no(new Error('canvas'))), 'image/jpeg', 0.95))).arrayBuffer());
 
-/** The person's own picture, cut to fill the screen. */
+/** The person's own picture, cut to fill the screen, with the width it really had. */
 export const ownPicture = async (file: File) => {
   const image = await createImageBitmap(file);
   const { w, h } = wallpaperSize();
@@ -364,5 +364,9 @@ export const ownPicture = async (file: File) => {
   const c = canvas.getContext('2d')!;
   c.imageSmoothingQuality = 'high';
   c.drawImage(image, (w - image.width * k) / 2, (h - image.height * k) / 2, image.width * k, image.height * k);
-  return canvas;
+  const small = document.createElement('canvas');
+  small.width = 384;
+  small.height = Math.round((384 * h) / w);
+  small.getContext('2d')!.drawImage(canvas, 0, 0, small.width, small.height);
+  return { width: image.width, jpeg: await toJpeg(canvas), thumb: await toJpeg(small) };
 };

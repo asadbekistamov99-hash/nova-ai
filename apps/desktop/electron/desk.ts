@@ -90,9 +90,39 @@ const setWallpaper = (c: Record<string, unknown>) => new Promise<boolean>((done)
   if (!host.command({ ...c, folder: file('wallpaper'), backup: file('previous-wallpaper.jpg') })) finish(false);
 });
 
+// The person's own pictures stay on this computer, ready in the size of the screen.
+interface Picture { id: string; name: string; width: number }
+const gallery = (name: string) => path.join(file('gallery'), name);
+const readGallery = (): Picture[] => {
+  try {
+    return (JSON.parse(fs.readFileSync(gallery('index.json'), 'utf8')) as Picture[]).filter((p) => /^\d+$/.test(p.id) && fs.existsSync(gallery(`${p.id}.jpg`)));
+  } catch {
+    return [];
+  }
+};
+const writeGallery = (list: Picture[]) => fs.writeFileSync(gallery('index.json'), JSON.stringify(list));
+
 export const setUpDesk = (h: Host) => {
   host = h;
   ipcMain.handle('look-info', () => ({ mouseSpeed, canUndo: fs.existsSync(file('previous-wallpaper.jpg')) }));
+  ipcMain.handle('gallery-list', () => readGallery().map((p) => ({ ...p, thumb: `data:image/jpeg;base64,${fs.readFileSync(gallery(`${p.id}.thumb`), 'base64')}` })));
+  ipcMain.handle('gallery-add', (_e, name: string, width: number, jpeg: Uint8Array, thumb: Uint8Array) => {
+    fs.mkdirSync(file('gallery'), { recursive: true });
+    const list = readGallery();
+    const id = String(Math.max(Date.now(), ...list.map((p) => Number(p.id) + 1)));
+    fs.writeFileSync(gallery(`${id}.thumb`), thumb);
+    fs.writeFileSync(gallery(`${id}.jpg`), jpeg);
+    writeGallery([...list, { id, name: String(name).slice(0, 60), width }]);
+    return id;
+  });
+  ipcMain.handle('gallery-remove', (_e, id: string) => {
+    const list = readGallery();
+    if (!list.some((p) => p.id === id)) return;
+    writeGallery(list.filter((p) => p.id !== id));
+    fs.rmSync(gallery(`${id}.jpg`), { force: true });
+    fs.rmSync(gallery(`${id}.thumb`), { force: true });
+  });
+  ipcMain.handle('gallery-read', (_e, id: string) => (readGallery().some((p) => p.id === id) ? fs.promises.readFile(gallery(`${id}.jpg`)) : null));
   ipcMain.handle('look-wallpaper', async (_e, jpeg: Uint8Array) => {
     const folder = file('wallpaper');
     await fs.promises.mkdir(folder, { recursive: true });
@@ -104,13 +134,13 @@ export const setUpDesk = (h: Host) => {
     return ok;
   });
   ipcMain.handle('look-wallpaper-undo', () => setWallpaper({ c: 'wallpaper', path: file('previous-wallpaper.jpg') }));
-  ipcMain.handle('look-cursor', async (_e, shape: { size: number; pixels: Uint8Array } | null) => {
+  ipcMain.handle('look-cursor', async (_e, shape: { size: number; pixels: Uint8Array; tip?: [number, number] } | null) => {
     if (!shape) {
       cursorApplied = false;
       return host.command({ c: 'cursor' });
     }
     if (!(shape.size >= 16 && shape.size <= 128) || shape.pixels.length !== shape.size ** 2 * 4) return false;
-    await fs.promises.writeFile(file('pointer.cur'), cursorFile(shape.size, shape.pixels));
+    await fs.promises.writeFile(file('pointer.cur'), cursorFile(shape.size, shape.pixels, shape.tip));
     applyCursor();
     return cursorApplied;
   });

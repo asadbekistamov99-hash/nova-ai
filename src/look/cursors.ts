@@ -20,16 +20,81 @@ export const CURSORS: Record<string, string> = {
 <path d="M3 3 L13 8 L22 4 L18 13 L23 22 L13 18 L4 22 L8 13 Z" fill="url(#g)" stroke="#4a2c00" stroke-width="2"/><circle cx="33" cy="10" r="2.500" fill="#7ff6ff"/><circle cx="10" cy="33" r="2.500" fill="#ff9de6"/>`),
   pencil: svg(`<path d="M2 2 L18 8 L58 48 L48 58 L8 18 Z" fill="#fbbf24" stroke="#1f2937" stroke-width="2.800"/><path d="M2 2 L18 8 L8 18 Z" fill="#fde7c3" stroke="#1f2937" stroke-width="2"/><path d="M2 2 L9 5 L5 9 Z" fill="#111827"/><path d="M50 40 L58 48 L48 58 L40 50 Z" fill="#fb7185" stroke="#1f2937" stroke-width="2.800"/><path d="M13 13 L45 45" stroke="#b45309" stroke-width="2"/>`),
 };
-export const cursorUrl = (id: string) => `data:image/svg+xml;utf8,${encodeURIComponent(CURSORS[id])}`;
+
+/** The person's own shape, kept as a picture of 128 pixels. */
+const OWN = 'nova_own_cursor';
+interface OwnCursor { url: string; tip: [number, number] }
+export const ownCursor = (): OwnCursor | null => {
+  try {
+    return JSON.parse(localStorage.getItem(OWN) ?? 'null');
+  } catch {
+    return null;
+  }
+};
+export const cursorUrl = (id: string) => (CURSORS[id] ? `data:image/svg+xml;utf8,${encodeURIComponent(CURSORS[id])}` : ownCursor()?.url ?? '');
+
+const draw = (size: number) => {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const c = canvas.getContext('2d', { willReadFrequently: true })!;
+  c.imageSmoothingQuality = 'high';
+  return { canvas, c };
+};
+
+/** Takes a .cur or a picture with a clear background. */
+export const importCursor = async (file: File) => {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const isCur = bytes[0] === 0 && bytes[1] === 0 && bytes[2] === 2 && bytes[3] === 0;
+  const image = new Image();
+  const source = URL.createObjectURL(new Blob([bytes], { type: isCur ? 'image/x-icon' : file.type || 'image/png' }));
+  try {
+    image.src = source;
+    await image.decode();
+    const w = image.naturalWidth;
+    const h = image.naturalHeight;
+    const k = 128 / Math.max(w, h);
+    const { canvas, c } = draw(128);
+    c.drawImage(image, 0, 0, w * k, h * k);
+    let tip: [number, number] | null = null;
+    if (isCur) {
+      // The clicking point belongs to the largest picture in the file, which is the one shown.
+      const view = new DataView(bytes.buffer);
+      let best = -1;
+      for (let i = 0; i < view.getUint16(4, true); i += 1) {
+        const at = 6 + i * 16;
+        const width = bytes[at] || 256;
+        if (width === w && best < width) {
+          best = width;
+          tip = [(view.getUint16(at + 4, true) * k) / 128, (view.getUint16(at + 6, true) * k) / 128];
+        }
+      }
+    }
+    const { data } = c.getImageData(0, 0, 128, 128);
+    let filled = 0;
+    let nearest = Infinity;
+    for (let i = 0; i < 128 * 128; i += 1) {
+      const x = i % 128;
+      const y = (i - x) / 128;
+      if (data[i * 4 + 3] < 100) continue;
+      filled += 1;
+      if (!isCur && x + y < nearest) {
+        nearest = x + y;
+        tip = [x / 128, y / 128];
+      }
+    }
+    if (!tip || filled > w * k * h * k * 0.9) throw new Error('not-clear');
+    localStorage.setItem(OWN, JSON.stringify({ url: canvas.toDataURL('image/png'), tip }));
+  } finally {
+    URL.revokeObjectURL(source);
+  }
+};
 
 /** Straight RGBA pixels of a shape. */
-export const cursorPixels = async (id: string, size: number): Promise<Uint8Array> => {
+export const cursorPixels = async (id: string, size: number) => {
   const image = new Image(size, size);
   image.src = cursorUrl(id);
   await image.decode();
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const c = canvas.getContext('2d')!;
+  const { c } = draw(size);
   c.drawImage(image, 0, 0, size, size);
-  return new Uint8Array(c.getImageData(0, 0, size, size).data);
+  return { size, pixels: new Uint8Array(c.getImageData(0, 0, size, size).data), tip: CURSORS[id] ? undefined : ownCursor()?.tip };
 };

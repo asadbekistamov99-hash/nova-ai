@@ -27,6 +27,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   look: {
     info: () => ipcRenderer.invoke('look-info'),
     wallpaper: (jpeg: Uint8Array) => ipcRenderer.invoke('look-wallpaper', jpeg),
+    gallery: () => ipcRenderer.invoke('gallery-list'),
+    addPicture: (name: string, width: number, jpeg: Uint8Array, thumb: Uint8Array) => ipcRenderer.invoke('gallery-add', name, width, jpeg, thumb),
+    removePicture: (id: string) => ipcRenderer.invoke('gallery-remove', id),
+    readPicture: (id: string) => ipcRenderer.invoke('gallery-read', id),
     restoreWallpaper: () => ipcRenderer.invoke('look-wallpaper-undo'),
     cursor: (shape: unknown) => ipcRenderer.invoke('look-cursor', shape),
     mouseSpeed: (v: number) => ipcRenderer.send('look-mouse-speed', v),

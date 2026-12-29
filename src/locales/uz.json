@@ -491,7 +491,7 @@
     "drawing": "Chizilmoqda...",
     "done": "Qo'yildi",
     "failed": "Bajarilmadi. Bu faqat Windows'da ishlaydi.",
-    "own": "O'z rasmim",
+    "own": "Rasm qo'shish",
     "undo": "Oldingi fon",
     "clockOn": "Soat yoqilgan",
     "clockOff": "Soatni ekranga qo'yish",
@@ -528,7 +528,15 @@
       "crystal": "Kristall",
       "flame": "Olov",
       "wand": "Tayoqcha",
-      "pencil": "Qalam"
-    }
+      "pencil": "Qalam",
+      "own": "O'zimniki"
+    },
+    "ownCursor": "Qo'shish",
+    "ready": "Tayyor rasmlar",
+    "adding": "Qo'shilmoqda...",
+    "added": "Qo'shildi",
+    "badPicture": "Ba'zi rasmlar ochilmadi",
+    "badCursor": ".cur fayl yoki foni shaffof PNG tanlang",
+    "smallHint": "Rasm ekrandan kichik, xiraroq ko'rinishi mumkin"
   }
 }

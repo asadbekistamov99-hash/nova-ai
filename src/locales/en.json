@@ -491,7 +491,7 @@
     "drawing": "Drawing...",
     "done": "Done",
     "failed": "It did not work. This works only on Windows.",
-    "own": "My picture",
+    "own": "Add pictures",
     "undo": "Previous one",
     "clockOn": "Clock is on",
     "clockOff": "Put the clock on the desktop",
@@ -528,7 +528,15 @@
       "crystal": "Crystal",
       "flame": "Flame",
       "wand": "Wand",
-      "pencil": "Pencil"
-    }
+      "pencil": "Pencil",
+      "own": "Mine"
+    },
+    "ownCursor": "Add",
+    "ready": "Built-in pictures",
+    "adding": "Adding...",
+    "added": "Added",
+    "badPicture": "Some pictures could not be opened",
+    "badCursor": "Choose a .cur file or a PNG with a clear background",
+    "smallHint": "Smaller than the screen, so it may look soft"
   }
 }

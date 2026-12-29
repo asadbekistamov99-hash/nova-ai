@@ -238,7 +238,7 @@ export const Notch: React.FC = () => {
             {tab === 'home' && <HomeTab pc={pc} art={art} windows={windows} />}
             {tab === 'ai' && <AiTab />}
             {tab === 'apps' && <AppsTab onOpen={hide} />}
-            {tab === 'look' && <Personalize compact />}
+            {tab === 'look' && <Personalize compact onOpenApp={() => { api.runInMain('@open:look'); hide(); }} />}
             {tab === 'files' && <FilesTab files={shelf} />}
             {tab === 'clips' && <ClipsTab onCopied={() => say('copied')} />}
             {tab === 'focus' && <FocusTab now={now} />}

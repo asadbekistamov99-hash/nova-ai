@@ -5,7 +5,11 @@ interface DesktopApi {
     info(): Promise<{ mouseSpeed: number; canUndo: boolean }>;
     wallpaper(jpeg: Uint8Array): Promise<boolean>;
     restoreWallpaper(): Promise<boolean>;
-    cursor(shape: { size: number; pixels: Uint8Array } | null): Promise<boolean>;
+    gallery(): Promise<Array<{ id: string; name: string; width: number; thumb: string }>>;
+    addPicture(name: string, width: number, jpeg: Uint8Array, thumb: Uint8Array): Promise<string>;
+    removePicture(id: string): Promise<void>;
+    readPicture(id: string): Promise<Uint8Array | null>;
+    cursor(shape: { size: number; pixels: Uint8Array; tip?: [number, number] } | null): Promise<boolean>;
     mouseSpeed(v: number): void;
   };
   platform: string;
