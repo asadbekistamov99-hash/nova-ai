@@ -1,180 +1,75 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { ClipboardList, Search, Pin, Star, Trash2, Sparkles, Shield, Copy, Check } from 'lucide-react';
+import React, { useState } from 'react';
+import { ClipboardList, Eye, Languages, PenTool, Pin, ScanText, Search, Trash2 } from 'lucide-react';
+import { chip, CopyIcon, inputStyle } from '../../components/ai/AiParts';
+import { desktop } from '../../services/desktop';
+import { putKept } from '../../services/useAiTask';
 import { useLanguage } from '../../stores/useLanguageStore';
-import { useRobot } from '../../stores/useRobotStore';
-
-interface ClipEntry {
-  id: string;
-  type: 'code' | 'url' | 'text';
-  content: string;
-  timestamp: string;
-  isPinned: boolean;
-  isFavorite: boolean;
-}
+import { NavModule, useNavigation } from '../../stores/useNavigationStore';
+import { Clip, clearClips, removeClip, setClipsEnabled, togglePin, useClips } from '../../stores/useClipStore';
+import { setState as setTests } from '../test/store';
 
 export const ClipboardView: React.FC = () => {
-  const { t } = useLanguage();
-  const { setRobotState } = useRobot();
-  const [monitoringEnabled, setMonitoringEnabled] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
-
-  const [items, setItems] = useState<ClipEntry[]>([
-    {
-      id: '1',
-      type: 'code',
-      content: 'const electron = require("electron");\napp.whenReady().then(createWindow);',
-      timestamp: '2 mins ago',
-      isPinned: true,
-      isFavorite: true,
-    },
-    {
-      id: '2',
-      type: 'url',
-      content: 'https://docs.anthropic.com/en/api/getting-started',
-      timestamp: '15 mins ago',
-      isPinned: false,
-      isFavorite: false,
-    },
-    {
-      id: '3',
-      type: 'text',
-      content: 'Hurmatli hamkasblar, ertaga soat 10:00 da muhim loyiha yig\'ilishi bo\'lib o\'tadi.',
-      timestamp: '1 hour ago',
-      isPinned: false,
-      isFavorite: false,
-    },
-  ]);
-
-  useEffect(() => {
-    return () => {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    };
-  }, []);
-
-  const handleTogglePin = (id: string) => {
-    setItems((prev) =>
-      prev.map((it) => (it.id === id ? { ...it, isPinned: !it.isPinned } : it))
-    );
+  const { t, language } = useLanguage();
+  const { navigateTo } = useNavigation();
+  const { clips, enabled } = useClips();
+  const [query, setQuery] = useState('');
+  const [shownSecrets, setShownSecrets] = useState<string[]>([]);
+  const [armed, setArmed] = useState(false);
+  const needle = query.trim().toLowerCase();
+  const list = clips
+    .filter((c) => !needle || (c.kind !== 'secret' && c.text.toLowerCase().includes(needle)))
+    .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.time - a.time);
+  const send = (key: string, clip: Clip, module: NavModule) => {
+    putKept(key, clip.text);
+    navigateTo(module);
   };
-
-  const handleDelete = (id: string) => {
-    setItems((prev) => prev.filter((it) => it.id !== id));
-  };
-
-  const handleAiAction = (action: string, content: string) => {
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    setRobotState('THINKING', `Applying AI ${action}...`);
-    timeoutRef.current = setTimeout(() => {
-      setRobotState('SUCCESS', `AI ${action} completed`);
-    }, 900);
-  };
-
-  const filteredItems = items.filter((it) =>
-    it.content.toLowerCase().includes(searchQuery.toLowerCase())
-  );
 
   return (
-    <div className="flex-1 flex flex-col h-[calc(100vh-8.5rem)] px-6 py-2 overflow-y-auto">
-      <div className="flex items-center justify-between pb-3 border-b border-nova-border/50">
-        <div className="flex items-center gap-2">
-          <ClipboardList className="w-5 h-5 text-nova-cyan" />
-          <h2 className="text-base font-bold text-white tracking-wide">{t('modules.clipboard')}</h2>
-        </div>
-
-        {/* Privacy Guard Indicator */}
-        <div className="flex items-center gap-2">
-          <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={monitoringEnabled}
-              onChange={(e) => setMonitoringEnabled(e.target.checked)}
-              className="accent-nova-cyan"
-            />
-            <span>Active History</span>
-          </label>
-          <span className="flex items-center gap-1 text-[11px] text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 px-2 py-0.5 rounded">
-            <Shield className="w-3 h-3" /> Password Guard Active
-          </span>
-        </div>
+    <div className="flex-1 min-w-0 flex flex-col gap-3 h-[calc(100vh-8.5rem)] px-6 py-2">
+      <div className="flex items-center gap-3 pb-3 border-b border-nova-border/50">
+        <ClipboardList className="w-5 h-5 text-nova-cyan" />
+        <h2 className="flex-1 text-base font-bold text-white tracking-wide">{t('modules.clipboard')}</h2>
+        <label className="flex items-center gap-1.5 text-xs text-slate-200">
+          <input type="checkbox" className="accent-nova-cyan" checked={enabled} onChange={(e) => setClipsEnabled(e.target.checked)} />
+          {t('aiTools.clip.enabled')}
+        </label>
       </div>
-
-      {/* Search Input */}
-      <div className="my-3 relative">
-        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search clipboard history..."
-          className="w-full bg-[#07132e] text-xs text-white pl-9 pr-4 py-2 rounded-xl border border-nova-border focus:outline-none focus:border-nova-cyan"
-        />
+      {!desktop() && <p role="alert" className="text-xs text-amber-300">{t('aiTools.desktopOnly')}</p>}
+      <div className="flex items-center gap-2">
+        <div className="relative flex-1">
+          <Search className="absolute left-2.5 top-2 w-3.5 h-3.5 text-slate-400" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('test.search')} className={`${inputStyle} w-full !pl-8`} />
+        </div>
+        <button type="button" disabled={!clips.some((c) => !c.pinned)} onBlur={() => setArmed(false)} onClick={() => { if (armed) clearClips(); setArmed(!armed); }} className={chip(false)}>
+          {t(armed ? 'test.confirmDelete' : 'aiTools.clip.clear')}
+        </button>
       </div>
-
-      {/* Clipboard Items List */}
-      <div className="flex-1 space-y-2.5 overflow-y-auto pr-1">
-        {filteredItems.map((item) => (
-          <div
-            key={item.id}
-            className="p-3 rounded-xl glass-panel glass-panel-hover flex flex-col gap-2 relative group"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-[#0e214d] text-nova-cyan border border-nova-border">
-                  {item.type}
-                </span>
-                <span className="text-[10px] text-slate-400">{item.timestamp}</span>
+      <p className="text-[11px] text-slate-400">{t('aiTools.clip.hint')}</p>
+      <div className="flex-1 overflow-y-auto space-y-2 pr-1">
+        {!list.length && <p className="text-sm text-slate-400">{t(clips.length ? 'test.nothingFound' : 'aiTools.clip.empty')}</p>}
+        {list.map((c) => {
+          const hidden = c.kind === 'secret' && !shownSecrets.includes(c.id);
+          return (
+            <div key={c.id} data-testid="clip" className={`p-3 rounded-xl glass-panel ${c.pinned ? '!border-nova-cyan/60' : ''}`}>
+              <div className="flex items-center gap-2 mb-1.5 text-[10px] text-slate-400">
+                <span className="px-1.5 py-0.5 rounded bg-nova-cyan/10 text-nova-cyan">{t(`aiTools.clip.kinds.${c.kind}`)}</span>
+                <span className="flex-1">{new Date(c.time).toLocaleString(language, { dateStyle: 'short', timeStyle: 'short' })}</span>
+                {hidden && <button type="button" title={t('aiTools.clip.show')} onClick={() => setShownSecrets([...shownSecrets, c.id])} className="hover:text-white"><Eye className="w-3.5 h-3.5" /></button>}
+                <button type="button" title={t('aiTools.clip.pin')} aria-pressed={c.pinned} onClick={() => togglePin(c.id)} className={c.pinned ? 'text-nova-cyan' : 'hover:text-white'}><Pin className="w-3.5 h-3.5" /></button>
+                <CopyIcon text={c.text} />
+                <button type="button" title={t('test.delete')} onClick={() => removeClip(c.id)} className="hover:text-red-300"><Trash2 className="w-3.5 h-3.5" /></button>
               </div>
-
-              {/* Pin, Copy, Delete Actions */}
-              <div className="flex items-center gap-1.5 opacity-90">
-                <button
-                  onClick={() => handleTogglePin(item.id)}
-                  className={`p-1 rounded hover:bg-white/10 ${item.isPinned ? 'text-nova-cyan' : 'text-slate-400'}`}
-                >
-                  <Pin className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  onClick={() => {
-                    navigator.clipboard.writeText(item.content);
-                    setCopiedId(item.id);
-                    setTimeout(() => setCopiedId(null), 2000);
-                  }}
-                  className="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white"
-                >
-                  {copiedId === item.id ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                </button>
-                <button
-                  onClick={() => handleDelete(item.id)}
-                  className="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-red-400"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
+              <p className={`text-xs text-slate-100 whitespace-pre-wrap break-words line-clamp-4 select-text ${c.kind === 'code' ? 'font-mono' : ''}`}>{hidden ? '••••••••' : c.text}</p>
+              {c.kind !== 'secret' && (
+                <div className="mt-2 flex gap-1.5">
+                  <button type="button" onClick={() => send('tr.text', c, 'translate')} className={`${chip(false)} flex items-center gap-1`}><Languages className="w-3 h-3" />{t('modules.translate')}</button>
+                  <button type="button" onClick={() => send('rw.text', c, 'rewrite')} className={`${chip(false)} flex items-center gap-1`}><PenTool className="w-3 h-3" />{t('modules.rewrite')}</button>
+                  <button type="button" onClick={() => { setTests({ screen: 'paste' }); send('test.paste', c, 'test_master'); }} className={`${chip(false)} flex items-center gap-1`}><ScanText className="w-3 h-3" />{t('aiTools.toTest')}</button>
+                </div>
+              )}
             </div>
-
-            <p className="text-xs text-slate-200 font-mono line-clamp-3 select-text bg-[#040816]/60 p-2 rounded-lg border border-nova-border/30">
-              {item.content}
-            </p>
-
-            {/* Quick AI Actions for this clip */}
-            <div className="flex items-center gap-2 pt-1 border-t border-nova-border/30">
-              <span className="text-[10px] text-slate-400 flex items-center gap-1">
-                <Sparkles className="w-2.5 h-2.5 text-nova-cyan" /> AI Actions:
-              </span>
-              {['Summarize', 'Translate', 'Explain', 'Extract Data'].map((act) => (
-                <button
-                  key={act}
-                  onClick={() => handleAiAction(act, item.content)}
-                  className="text-[10px] px-2 py-0.5 rounded bg-[#0b1736] text-slate-300 hover:text-nova-cyan hover:border-nova-cyan border border-nova-border transition-colors"
-                >
-                  {act}
-                </button>
-              ))}
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

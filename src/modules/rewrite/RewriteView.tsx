@@ -41,7 +41,7 @@ export const RewriteView: React.FC = () => {
         ))}
       </div>
       <input value={extra} data-testid="extra" onChange={(e) => setExtra(e.target.value)} placeholder={t('aiTools.extra')} className={`${inputStyle} w-full mb-3 !py-2`} />
-      <AiErrorNote error={task.error} />
+      <AiErrorNote error={task.error} truncated={task.truncated} />
       <div className="flex-1 grid grid-cols-2 gap-4 min-h-0">
         <div className="flex flex-col rounded-xl glass-panel p-3.5 min-h-0">
           <span className="text-xs font-semibold text-slate-400 mb-2">{t('aiTools.sourceText')}</span>

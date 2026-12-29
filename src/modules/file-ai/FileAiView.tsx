@@ -44,7 +44,7 @@ export const FileAiView: React.FC = () => {
         <input value={question} data-testid="question-input" onChange={(e) => setQuestion(e.target.value)} placeholder={t('aiTools.askDoc')} className={`${inputStyle} flex-1`} />
         <RunButton busy={task.busy} disabled={!doc || !question.trim()} onClick={() => ask(`Answer this question about the document: ${question.trim()}`)}>{t('aiTools.ask')}</RunButton>
       </form>
-      <AiErrorNote error={task.error} />
+      <AiErrorNote error={task.error} truncated={task.truncated} />
       <div className="flex-1 min-h-0 rounded-xl glass-panel p-4 bg-[#081533]/80 flex flex-col">
         <div className="flex items-center justify-between pb-2 mb-2 border-b border-nova-border/50">
           <span className="text-xs font-semibold text-nova-cyan">{t('aiTools.result')}</span>

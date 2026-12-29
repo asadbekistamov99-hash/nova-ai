@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { CheckCircle2, Loader2, Upload, X } from 'lucide-react';
 import { DOCUMENT_ACCEPT, MAX_CHARS, readDocumentText } from '../../services/documentText';
+import { useKept } from '../../services/useAiTask';
+import { OCR_PROGRESS } from '../../modules/test/pdf';
 import { useLanguage } from '../../stores/useLanguageStore';
 
 export interface PickedDocument {
@@ -14,6 +16,7 @@ export const DocumentPicker: React.FC<{ value: PickedDocument | null; onChange: 
   value, onChange,
 }) => {
   const { t } = useLanguage();
+  const [progress] = useKept(OCR_PROGRESS, '');
   const [reading, setReading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const open = async (file: File | undefined) => {
@@ -40,7 +43,7 @@ export const DocumentPicker: React.FC<{ value: PickedDocument | null; onChange: 
           {reading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Upload className="w-5 h-5" />}
         </span>
         <span className="flex-1 min-w-0">
-          <span className="block text-xs font-semibold text-white truncate">{value?.name ?? t('aiTools.pickFile')}</span>
+          <span className="block text-xs font-semibold text-white truncate">{progress ? `${t('aiTools.ocr.working')} ${progress}` : value?.name ?? t('aiTools.pickFile')}</span>
           <span className="block text-[10px] text-slate-400">
             {value ? t('aiTools.chars', { n: value.text.length.toLocaleString() }) : 'PDF, DOCX, DOC, XLSX, PPTX, TXT, CSV, MD'}
           </span>

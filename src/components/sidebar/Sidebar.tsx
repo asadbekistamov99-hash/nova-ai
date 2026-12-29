@@ -15,6 +15,7 @@ import {
   LayoutDashboard,
 } from 'lucide-react';
 import { useLanguage } from '../../stores/useLanguageStore';
+import { useSettings } from '../../stores/useSettingsStore';
 import { useNavigation, NavModule } from '../../stores/useNavigationStore';
 
 interface ModuleItem {
@@ -39,6 +40,7 @@ const MODULE_LIST: ModuleItem[] = [
 
 export const Sidebar: React.FC = () => {
   const { t } = useLanguage();
+  const { settings } = useSettings();
   const { activeModule, navigateTo } = useNavigation();
 
   return (
@@ -54,7 +56,7 @@ export const Sidebar: React.FC = () => {
           }`}
         >
           <LayoutDashboard className={`w-4 h-4 transition-colors duration-200 ${activeModule === 'dashboard' ? 'text-nova-cyan' : 'text-slate-500'}`} />
-          <span className="flex-1 text-left tracking-wide">Overview</span>
+          <span className="flex-1 text-left tracking-wide">{t('modules.dashboard')}</span>
           {activeModule === 'dashboard' && <ChevronRight className="w-4 h-4 text-nova-cyan animate-bounce [animation-delay:-0.5s]" />}
         </button>
 
@@ -104,9 +106,9 @@ export const Sidebar: React.FC = () => {
       <div className="px-3 py-2 rounded-xl bg-[#091530]/60 border border-nova-border/40 text-xs text-slate-400 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_#34d399]"></span>
-          <span className="text-[11px] text-slate-300 font-mono">v1.0.0-PROD</span>
+          <span className="text-[11px] text-slate-300 font-mono">v1.0.0</span>
         </div>
-        <span className="text-[10px] text-nova-cyan font-semibold uppercase tracking-wider">ONLINE</span>
+        <span className="text-[10px] text-nova-cyan font-semibold uppercase tracking-wider">{t(settings.privacyMode ? 'app.privateMode' : 'app.ready')}</span>
       </div>
     </aside>
   );

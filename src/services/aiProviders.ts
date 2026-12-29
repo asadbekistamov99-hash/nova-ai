@@ -5,6 +5,14 @@ export type ProviderType = 'gemini' | 'openai' | 'claude' | 'ollama';
 export interface AIMessage {
   role: 'user' | 'assistant';
   content: string;
+  /** Pictures as data: URLs. */
+  images?: string[];
+}
+
+export interface AIReply {
+  text: string;
+  /** The provider stopped at its length limit. */
+  truncated: boolean;
 }
 
 export interface ProviderAccess {
@@ -13,7 +21,7 @@ export interface ProviderAccess {
   ollamaUrl: string;
 }
 
-export type AIErrorCode = 'noKey' | 'badKey' | 'limit' | 'offline' | 'ollamaOffline' | 'noModels' | 'empty' | 'other';
+export type AIErrorCode = 'noKey' | 'badKey' | 'limit' | 'offline' | 'ollamaOffline' | 'noModels' | 'empty' | 'noSpeech' | 'speechPrivate' | 'other';
 
 /** The code has a translation under askAi.errors.*; detail is the provider's own wording. */
 export class AIError extends Error {
@@ -25,6 +33,15 @@ export class AIError extends Error {
 const GEMINI = 'https://generativelanguage.googleapis.com/v1beta';
 const OPENAI = 'https://api.openai.com/v1';
 const CLAUDE = 'https://api.anthropic.com/v1';
+
+const splitDataUrl = (url: string) => {
+  const m = /^data:([^;,]+)[^,]*,(.*)$/s.exec(url);
+  return { type: m?.[1] ?? 'image/png', data: m?.[2] ?? '' };
+};
+const geminiFile = (url: string) => {
+  const { type, data } = splitDataUrl(url);
+  return { inline_data: { mime_type: type, data } };
+};
 
 const headers = ({ type, apiKey }: ProviderAccess): Record<string, string> => {
   switch (type) {
@@ -50,8 +67,8 @@ const request = async (access: ProviderAccess, url: string, body?: unknown, sign
   try {
     response = await fetch(url, {
       method: body ? 'POST' : 'GET',
-      headers: { ...headers(access), ...(body ? { 'Content-Type': 'application/json' } : {}) },
-      body: body ? JSON.stringify(body) : undefined,
+      headers: { ...headers(access), ...(body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}) },
+      body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
       signal,
     });
   } catch (e) {
@@ -105,23 +122,91 @@ export const listModels = async (access: ProviderAccess, signal?: AbortSignal): 
 
 export const sendChat = async (
   access: ProviderAccess, model: string, messages: AIMessage[], signal?: AbortSignal,
-): Promise<string> => {
+): Promise<AIReply> => {
   let text: string | undefined;
+  let truncated = false;
   if (access.type === 'gemini') {
     const data = await request(access, `${GEMINI}/models/${encodeURIComponent(model)}:generateContent`, {
-      contents: messages.map((m) => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.content }] })),
+      contents: messages.map((m) => ({ role: m.role === 'user' ? 'user' : 'model', parts: [...(m.images ?? []).map(geminiFile), { text: m.content }] })),
     }, signal);
     text = data?.candidates?.[0]?.content?.parts?.filter((p: any) => !p.thought).map((p: any) => p.text ?? '').join('');
+    truncated = data?.candidates?.[0]?.finishReason === 'MAX_TOKENS';
   } else if (access.type === 'openai') {
-    const data = await request(access, `${OPENAI}/chat/completions`, { model, messages }, signal);
+    const data = await request(access, `${OPENAI}/chat/completions`, {
+      model,
+      messages: messages.map((m) => ({
+        role: m.role,
+        content: m.images?.length
+          ? [...m.images.map((url) => ({ type: 'image_url', image_url: { url } })), { type: 'text', text: m.content }]
+          : m.content,
+      })),
+    }, signal);
     text = data?.choices?.[0]?.message?.content;
+    truncated = data?.choices?.[0]?.finish_reason === 'length';
   } else if (access.type === 'claude') {
-    const data = await request(access, `${CLAUDE}/messages`, { model, max_tokens: 8192, messages }, signal);
+    const data = await request(access, `${CLAUDE}/messages`, {
+      model,
+      max_tokens: 16000,
+      messages: messages.map((m) => ({
+        role: m.role,
+        content: m.images?.length
+          ? [
+              ...m.images.map((url) => {
+                const { type, data: bytes } = splitDataUrl(url);
+                return { type: 'image', source: { type: 'base64', media_type: type, data: bytes } };
+              }),
+              { type: 'text', text: m.content },
+            ]
+          : m.content,
+      })),
+    }, signal);
     text = data?.content?.filter((b: any) => b.type === 'text').map((b: any) => b.text).join('');
+    truncated = data?.stop_reason === 'max_tokens';
   } else {
-    const data = await request(access, `${ollama(access)}/api/chat`, { model, messages, stream: false }, signal);
+    const data = await request(access, `${ollama(access)}/api/chat`, {
+      model,
+      stream: false,
+      // Ollama silently drops what does not fit its small default context.
+      options: { num_ctx: Math.min(32768, Math.max(4096, Math.ceil(messages.reduce((n, m) => n + m.content.length, 0) / 3) + 2048)) },
+      messages: messages.map((m) => ({
+        role: m.role,
+        content: m.content,
+        ...(m.images?.length ? { images: m.images.map((url) => splitDataUrl(url).data) } : {}),
+      })),
+    }, signal);
     text = data?.message?.content;
+    truncated = data?.done_reason === 'length';
   }
   if (!text?.trim()) throw new AIError('empty');
-  return text;
+  return { text, truncated };
+};
+
+/** Speech to text for one WAV recording; Gemini and OpenAI only. */
+export const transcribe = async (access: ProviderAccess, model: string, wav: Blob, instruction: string): Promise<string> => {
+  if (access.type === 'gemini') {
+    const url = await new Promise<string>((ok, fail) => {
+      const reader = new FileReader();
+      reader.onload = () => ok(String(reader.result));
+      reader.onerror = () => fail(reader.error);
+      reader.readAsDataURL(wav);
+    });
+    try {
+      return (await sendChat(access, model, [{ role: 'user', content: instruction, images: [url] }])).text.trim();
+    } catch (e) {
+      if (e instanceof AIError && e.code === 'empty') return '';
+      throw e;
+    }
+  }
+  if (access.type !== 'openai') throw new AIError('noSpeech');
+  const list = await request(access, `${OPENAI}/models`);
+  const speech = (list?.data ?? [])
+    .sort((a: any, b: any) => (b.created ?? 0) - (a.created ?? 0))
+    .map((m: any) => String(m.id))
+    .find((n: string) => /transcribe/.test(n) && !/diarize|realtime|mini/.test(n));
+  const form = new FormData();
+  form.append('model', speech ?? 'whisper-1');
+  form.append('file', wav, 'speech.wav');
+  form.append('prompt', instruction);
+  const data = await request(access, `${OPENAI}/audio/transcriptions`, form);
+  return String(data?.text ?? '').trim();
 };

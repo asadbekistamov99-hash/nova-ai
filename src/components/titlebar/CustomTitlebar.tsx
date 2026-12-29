@@ -45,7 +45,7 @@ export const CustomTitlebar: React.FC = () => {
             {settings.privacyMode && (
               <span className="flex items-center gap-1 text-[10px] bg-emerald-950/80 text-emerald-400 px-1.5 py-0.5 rounded border border-emerald-500/30">
                 <ShieldAlert className="w-2.5 h-2.5" />
-                Private
+                {t('app.private')}
               </span>
             )}
           </div>
@@ -92,21 +92,21 @@ export const CustomTitlebar: React.FC = () => {
           <button
             onClick={handleMinimize}
             className="w-8 h-8 flex items-center justify-center hover:bg-slate-700/60 hover:text-white rounded-md transition-all duration-200"
-            title="Minimize"
+            title={t('app.minimize')}
           >
             <Minus className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={handleMaximize}
             className="w-8 h-8 flex items-center justify-center hover:bg-slate-700/60 hover:text-white rounded-md transition-all duration-200"
-            title="Maximize"
+            title={t('app.maximize')}
           >
             <Square className="w-3 h-3" />
           </button>
           <button
             onClick={handleClose}
             className="w-8 h-8 flex items-center justify-center hover:bg-red-600/80 hover:text-white rounded-md transition-all duration-200"
-            title="Close"
+            title={t('app.close')}
           >
             <X className="w-3.5 h-3.5" />
           </button>

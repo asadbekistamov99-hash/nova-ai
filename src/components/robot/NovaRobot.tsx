@@ -1,10 +1,12 @@
 import React, { useMemo } from 'react';
 import { useRobot, RobotState } from '../../stores/useRobotStore';
+import { useNavigation } from '../../stores/useNavigationStore';
 import { useLanguage } from '../../stores/useLanguageStore';
 import { Sparkles, AlertCircle, CheckCircle2, Loader2, Volume2, Mic } from 'lucide-react';
 
 export const NovaRobot: React.FC = () => {
-  const { robotState, customMessage, setRobotState } = useRobot();
+  const { robotState, customMessage } = useRobot();
+  const { navigateTo } = useNavigation();
   const { t } = useLanguage();
 
   // Waveform bars count and heights
@@ -20,7 +22,6 @@ export const NovaRobot: React.FC = () => {
           border: 'border-nova-cyan',
           halo: 'from-cyan-500/40 via-blue-600/20 to-transparent',
           eyeColor: '#00e5ff',
-          statusText: 'Listening...',
           badgeClass: 'bg-cyan-950/70 border-cyan-500/50 text-cyan-300',
         };
       case 'THINKING':
@@ -29,7 +30,6 @@ export const NovaRobot: React.FC = () => {
           border: 'border-purple-400',
           halo: 'from-purple-500/40 via-indigo-600/25 to-transparent',
           eyeColor: '#c084fc',
-          statusText: 'Thinking...',
           badgeClass: 'bg-purple-950/70 border-purple-500/50 text-purple-300',
         };
       case 'SPEAKING':
@@ -38,7 +38,6 @@ export const NovaRobot: React.FC = () => {
           border: 'border-sky-400',
           halo: 'from-sky-500/40 via-cyan-600/25 to-transparent',
           eyeColor: '#38bdf8',
-          statusText: 'Speaking...',
           badgeClass: 'bg-sky-950/70 border-sky-500/50 text-sky-300',
         };
       case 'PROCESSING':
@@ -47,7 +46,6 @@ export const NovaRobot: React.FC = () => {
           border: 'border-blue-400',
           halo: 'from-blue-500/35 via-indigo-600/20 to-transparent',
           eyeColor: '#60a5fa',
-          statusText: 'Processing...',
           badgeClass: 'bg-blue-950/70 border-blue-500/50 text-blue-300',
         };
       case 'SUCCESS':
@@ -56,7 +54,6 @@ export const NovaRobot: React.FC = () => {
           border: 'border-emerald-400',
           halo: 'from-emerald-500/40 via-teal-600/20 to-transparent',
           eyeColor: '#34d399',
-          statusText: 'Completed',
           badgeClass: 'bg-emerald-950/70 border-emerald-500/50 text-emerald-300',
         };
       case 'ERROR':
@@ -65,7 +62,6 @@ export const NovaRobot: React.FC = () => {
           border: 'border-red-400',
           halo: 'from-red-500/40 via-rose-600/20 to-transparent',
           eyeColor: '#f87171',
-          statusText: 'Error',
           badgeClass: 'bg-red-950/70 border-red-500/50 text-red-300',
         };
       case 'IDLE':
@@ -75,7 +71,6 @@ export const NovaRobot: React.FC = () => {
           border: 'border-cyan-500/40',
           halo: 'from-blue-600/25 via-cyan-500/15 to-transparent',
           eyeColor: '#38bdf8',
-          statusText: 'Standing by',
           badgeClass: 'bg-slate-900/60 border-slate-700/50 text-slate-300',
         };
     }
@@ -110,11 +105,7 @@ export const NovaRobot: React.FC = () => {
         </div>
 
         {/* Advanced Robot with Hands and Better Proportions */}
-        <div className="relative flex flex-col items-center group cursor-pointer" onClick={() => {
-          const states: RobotState[] = ['IDLE', 'LISTENING', 'THINKING', 'SPEAKING', 'PROCESSING', 'SUCCESS', 'ERROR'];
-          const nextIndex = (states.indexOf(robotState) + 1) % states.length;
-          setRobotState(states[nextIndex]);
-        }}>
+        <div className="relative flex flex-col items-center group cursor-pointer" onClick={() => navigateTo('ask_ai')}>
           {/* Subtle floating animation wrapper */}
           <div className="relative animate-float flex flex-col items-center">
             {/* Top Glow Ring */}
@@ -353,12 +344,8 @@ export const NovaRobot: React.FC = () => {
           {robotState === 'SPEAKING' && <Volume2 className="w-4 h-4 animate-bounce text-sky-400" />}
           {robotState === 'SUCCESS' && <CheckCircle2 className="w-4 h-4 text-emerald-400" />}
           {robotState === 'ERROR' && <AlertCircle className="w-4 h-4 text-red-400" />}
-          <span>{customMessage || stateTheme.statusText}</span>
+          <span>{customMessage || t(`robot.states.${robotState.toLowerCase()}`)}</span>
         </div>
-
-        <span className="text-xs text-slate-400 font-mono tracking-tight">
-          Click robot to cycle states
-        </span>
       </div>
 
       {/* Animation keyframes */}

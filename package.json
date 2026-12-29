@@ -12,9 +12,14 @@
     "electron:dev": "concurrently -k \"vite\" \"wait-on tcp:5173 && tsc -p tsconfig.electron.json && electron .\"",
     "electron:build": "npm run build && electron-builder",
     "start": "vite",
-    "test": "esbuild tests/test_router.ts --bundle --platform=node --outfile=dist-tests/test_router.cjs --log-level=warning && node dist-tests/test_router.cjs && esbuild tests/test_parser.ts --bundle --platform=node --outfile=dist-tests/test_parser.cjs --log-level=warning && node dist-tests/test_parser.cjs && esbuild tests/test_translit.ts --bundle --platform=node --outfile=dist-tests/test_translit.cjs --log-level=warning && node dist-tests/test_translit.cjs"
+    "test": "npm run test:unit -- router && npm run test:unit -- parser && npm run test:unit -- translit && npm run test:unit -- clips",
+    "test:unit": "node tests/run.cjs"
   },
   "dependencies": {
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@tesseract.js-data/rus": "^1.0.0",
+    "@tesseract.js-data/uzb": "^1.0.0",
+    "@tesseract.js-data/uzb_cyrl": "^1.0.0",
     "clsx": "^2.1.1",
     "fflate": "^0.8.4",
     "lucide-react": "^1.16.0",
@@ -22,6 +27,7 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "tailwind-merge": "^3.0.2",
+    "tesseract.js": "^7.0.0",
     "word-extractor": "^1.0.4"
   },
   "devDependencies": {
@@ -48,7 +54,13 @@
     "files": [
       "dist/**/*",
       "dist-electron/**/*",
-      "package.json"
+      "package.json",
+      "!node_modules/@tesseract.js-data/*/4.0.0/**",
+      "!node_modules/tesseract.js/dist/**",
+      "!node_modules/pdfjs-dist/**"
+    ],
+    "asarUnpack": [
+      "node_modules/**"
     ],
     "win": {
       "target": [

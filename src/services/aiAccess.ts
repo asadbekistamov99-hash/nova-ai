@@ -31,6 +31,15 @@ export const getAccess = (settings: SettingsState): ProviderAccess => {
   };
 };
 
+/** Speech needs Gemini or OpenAI: the active one of them, else whichever has a key. */
+export const getSpeechAccess = (settings: SettingsState): ProviderAccess => {
+  if (settings.privacyMode) throw new AIError('speechPrivate');
+  const order = settings.activeProvider === 'openai' ? (['openai', 'gemini'] as const) : (['gemini', 'openai'] as const);
+  const type = order.find((p) => settings[`${p}_api_key`].trim());
+  if (!type) throw new AIError('noSpeech');
+  return { type, apiKey: settings[`${type}_api_key`].trim(), ollamaUrl: '' };
+};
+
 const modelLists = new Map<string, string[]>();
 export const resolveModel = async (access: ProviderAccess): Promise<string> => {
   const key = JSON.stringify(access);

@@ -1,35 +1,24 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Send, Bot, User, Sparkles, Copy, Check, AlertCircle, Loader2, Settings as SettingsIcon } from 'lucide-react';
 import { useLanguage } from '../../stores/useLanguageStore';
-import { useRobot } from '../../stores/useRobotStore';
+import { askChat, ChatMessage, CHAT_BUSY, CHAT_KEY, clearChat } from '../../services/chat';
+import { useKept } from '../../services/useAiTask';
 import { useNavigation } from '../../stores/useNavigationStore';
 import { useSettings } from '../../stores/useSettingsStore';
 import { explainError, getAccess, pickModel, saveModel } from '../../services/aiAccess';
-import { listModels, ProviderType, sendChat } from '../../services/aiProviders';
-
-interface Message {
-  id: string;
-  sender: 'user' | 'assistant';
-  text: string;
-  timestamp: string;
-  error?: boolean;
-}
-
-const now = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+import { listModels, ProviderType } from '../../services/aiProviders';
 
 export const AskAiView: React.FC = () => {
-  const { t } = useLanguage();
-  const { setRobotState, triggerRobotPulse } = useRobot();
+  const { t, language } = useLanguage();
   const { settings, updateSettings } = useSettings();
   const { navigateTo } = useNavigation();
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [inputText, setInputText] = useState('');
+  const [messages] = useKept<ChatMessage[]>(CHAT_KEY, []);
+  const [isLoading] = useKept(CHAT_BUSY, false);
+  const [inputText, setInputText] = useKept('ask.input', '');
   const [models, setModels] = useState<string[]>([]);
   const [model, setModel] = useState('');
   const [setupError, setSetupError] = useState<string | null>(null);
   const [isCopied, setIsCopied] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const abortRef = useRef<AbortController | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
   const access = getAccess(settings);
@@ -49,7 +38,6 @@ export const AskAiView: React.FC = () => {
     return () => abort.abort();
   }, [provider, access.apiKey, access.ollamaUrl]);
 
-  useEffect(() => () => abortRef.current?.abort(), []);
   useEffect(() => endRef.current?.scrollIntoView({ block: 'end' }), [messages, isLoading]);
 
   const chooseModel = (name: string) => {
@@ -57,42 +45,10 @@ export const AskAiView: React.FC = () => {
     saveModel(provider, name);
   };
 
-  const handleSend = async () => {
-    const text = inputText.trim();
-    if (!text || isLoading || !model) return;
-    const userMsg: Message = { id: Date.now().toString(), sender: 'user', text, timestamp: now() };
-    // A failed question and its error message are not part of the conversation.
-    const history = messages.filter((m, i) => !m.error && !messages[i + 1]?.error);
-    setMessages((prev) => [...prev, userMsg]);
+  const handleSend = () => {
+    if (!inputText.trim() || isLoading) return;
+    askChat(inputText);
     setInputText('');
-    setRobotState('THINKING');
-    setIsLoading(true);
-    const abort = new AbortController();
-    abortRef.current = abort;
-    const reply = (body: string, error = false) =>
-      setMessages((prev) => [
-        ...prev,
-        { id: `${Date.now()}-a`, sender: 'assistant', text: body, timestamp: now(), error },
-      ]);
-    try {
-      reply(
-        await sendChat(
-          access, model,
-          [...history, userMsg].map((m) => ({ role: m.sender, content: m.text })),
-          abort.signal,
-        ),
-      );
-      triggerRobotPulse('SPEAKING', 1500);
-    } catch (e) {
-      if (abort.signal.aborted) {
-        setRobotState('IDLE');
-        return;
-      }
-      reply(explainError(e), true);
-      triggerRobotPulse('ERROR', 2000);
-    } finally {
-      if (!abort.signal.aborted) setIsLoading(false);
-    }
   };
 
   const handleCopy = (id: string, text: string) => {
@@ -111,6 +67,9 @@ export const AskAiView: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-3">
+          {messages.length > 0 && (
+            <button type="button" onClick={clearChat} className="text-xs text-slate-300 hover:text-nova-cyan">{t('askAi.newChat')}</button>
+          )}
           <select
             value={provider}
             disabled={settings.privacyMode || isLoading}
@@ -177,12 +136,12 @@ export const AskAiView: React.FC = () => {
                   {m.sender === 'user' ? t('askAi.you') : 'NOVA AI'}
                 </span>
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] text-slate-400">{m.timestamp}</span>
+                  <span className="text-[10px] text-slate-400">{new Date(m.time).toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit' })}</span>
                   {m.sender === 'assistant' && (
                     <button
                       onClick={() => handleCopy(m.id, m.text)}
                       className="text-slate-400 hover:text-nova-cyan transition-colors"
-                      title="Copy"
+                      title={t('test.copy')}
                     >
                       {isCopied === m.id ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                     </button>

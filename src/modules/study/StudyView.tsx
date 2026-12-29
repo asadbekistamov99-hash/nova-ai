@@ -99,7 +99,7 @@ export const StudyView: React.FC = () => {
         <RunButton busy={task.busy} disabled={!subject} onClick={generate}>{t('aiTools.study.make')}</RunButton>
       </div>
       <DocumentPicker value={doc} onChange={setDoc} />
-      <AiErrorNote error={task.error} />
+      <AiErrorNote error={task.error} truncated={task.truncated} />
       {saved && <p role="status" className="text-xs text-emerald-300">{t('aiTools.study.saved', { title: saved })}</p>}
       {kind === 'notes' ? (
         <div className="flex-1 min-h-0 rounded-xl glass-panel p-4 bg-[#081533]/80 flex flex-col">

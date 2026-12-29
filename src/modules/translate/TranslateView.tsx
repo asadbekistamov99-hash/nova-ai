@@ -69,7 +69,7 @@ export const TranslateView: React.FC = () => {
           ))}
         </div>
       </div>
-      <AiErrorNote error={task.error} />
+      <AiErrorNote error={task.error} truncated={task.truncated} />
 
       <div className="flex-1 grid grid-cols-2 gap-4 min-h-0">
         <div className="flex flex-col rounded-xl glass-panel p-3 min-h-0">

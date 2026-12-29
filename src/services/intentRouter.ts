@@ -9,7 +9,7 @@ export interface IntentResult {
 
 export class IntentRouter {
   public static routeCommand(rawInput: string): IntentResult {
-    const text = rawInput.trim().toLowerCase();
+    const text = rawInput.trim().toLowerCase().replace(/[‘’ʻʼ`]/g, "'");
 
     // 0. TEST MASTER patterns: taking or importing a test, not generating one
     if (

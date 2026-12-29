@@ -1,4 +1,7 @@
 import React, { useState } from 'react';
+import { OcrLangSelect } from '../../components/ai/OcrLangSelect';
+import { useKept } from '../../services/useAiTask';
+import { OCR_PROGRESS } from './pdf';
 import { AlertTriangle, ClipboardPaste, FileUp, Loader2, Plus, Search, Sparkles, X } from 'lucide-react';
 import { ACCEPT } from './importFile';
 import { parseText } from './parser';
@@ -10,6 +13,7 @@ export const Library: React.FC<{ busy: boolean; onFiles: (files: File[]) => void
   const tr = useTr();
   const { tests, attempts, importErrors, loaded } = useTests();
   const [query, setQuery] = useState('');
+  const [progress] = useKept(OCR_PROGRESS, '');
   const shown = tests.filter((t) => t.title.toLowerCase().includes(query.trim().toLowerCase()));
 
   return (
@@ -17,7 +21,7 @@ export const Library: React.FC<{ busy: boolean; onFiles: (files: File[]) => void
       <div className="flex flex-wrap items-center gap-2 my-3">
         <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-gradient-to-r from-nova-blue to-nova-cyan text-white shadow-glow-pill cursor-pointer">
           {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileUp className="w-3.5 h-3.5" />}
-          {busy ? tr('reading') : tr('open')}
+          {busy ? `${tr('reading')} ${progress}` : tr('open')}
           <input
             type="file" multiple accept={ACCEPT} disabled={busy} className="hidden" data-testid="file"
             onChange={(e) => {
@@ -36,6 +40,7 @@ export const Library: React.FC<{ busy: boolean; onFiles: (files: File[]) => void
           <Plus className="w-3.5 h-3.5" />{tr('create')}
         </Btn>
         <Btn onClick={() => setState({ screen: 'prompt' })}><Sparkles className="w-3.5 h-3.5" />{tr('aiPrompt')}</Btn>
+        <OcrLangSelect />
         <div className="relative ml-auto">
           <Search className="absolute left-2.5 top-2 w-3.5 h-3.5 text-slate-400" />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tr('search')} className={`${field} !py-1 !text-xs pl-8 w-48`} />
@@ -82,7 +87,7 @@ export const Library: React.FC<{ busy: boolean; onFiles: (files: File[]) => void
 
 export const PasteView: React.FC = () => {
   const tr = useTr();
-  const [text, setText] = useState('');
+  const [text, setText] = useKept('test.paste', '');
   const [failed, setFailed] = useState(false);
   return (
     <div className="flex-1 flex flex-col gap-3 py-3 min-h-0">
@@ -99,7 +104,10 @@ export const PasteView: React.FC = () => {
           onClick={() => {
             const questions = parseText(text);
             if (!questions.length) setFailed(true);
-            else setState({ pending: [{ title: tr('defaultTitle'), questions, skippedImages: 0 }], screen: 'preview' });
+            else {
+              setText('');
+              setState({ pending: [{ title: tr('defaultTitle'), questions, skippedImages: 0 }], screen: 'preview' });
+            }
           }}
         >
           {tr('pasteView.recognise')}

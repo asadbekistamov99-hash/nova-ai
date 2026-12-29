@@ -15,8 +15,9 @@ export const RunButton: React.FC<{ busy: boolean; disabled?: boolean; onClick: (
   </button>
 );
 
-export const AiErrorNote: React.FC<{ error: string | null }> = ({ error }) => {
+export const AiErrorNote: React.FC<{ error: string | null; truncated?: boolean }> = ({ error, truncated }) => {
   const { navigateTo } = useNavigation();
+  if (!error && truncated) return <p role="status" className="my-2 text-xs text-amber-300">{t('aiTools.truncated')}</p>;
   return error ? (
     <div role="alert" className="flex items-center gap-3 p-2.5 my-2 rounded-xl bg-amber-950/50 border border-amber-500/40 text-xs text-amber-100">
       <AlertCircle className="w-4 h-4 shrink-0" />

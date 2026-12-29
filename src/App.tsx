@@ -6,7 +6,7 @@ import { CommandBar } from './components/command/CommandBar';
 import { Dashboard } from './pages/Dashboard';
 import { Settings } from './pages/Settings';
 import { AskAiView } from './modules/ask-ai/AskAiView';
-import { ScreenshotAiView } from './modules/screenshot-ai/ScreenshotAiView';
+import { ScreenshotAiView, showScreenshot } from './modules/screenshot-ai/ScreenshotAiView';
 import { TranslateView } from './modules/translate/TranslateView';
 import { RewriteView } from './modules/rewrite/RewriteView';
 import { OcrView } from './modules/ocr/OcrView';
@@ -16,36 +16,40 @@ import { FileAiView } from './modules/file-ai/FileAiView';
 import { StudyView } from './modules/study/StudyView';
 import { TestView } from './modules/test/TestView';
 import { MeetingNotesView } from './modules/meeting/MeetingNotesView';
-import { useNavigation } from './stores/useNavigationStore';
-import { updateSettings } from './stores/useSettingsStore';
+import { NavModule, useNavigation } from './stores/useNavigationStore';
+import { updateSettings, useSettings } from './stores/useSettingsStore';
+import { addClip, useClips } from './stores/useClipStore';
+import { useLanguage } from './stores/useLanguageStore';
+import { desktop } from './services/desktop';
 
 export const App: React.FC = () => {
   const { activeModule, navigateTo } = useNavigation();
 
-  // Setup Electron IPC listeners for global shortcuts and tray actions
+  const { language } = useLanguage();
+  const { settings } = useSettings();
+  const { enabled: clipboardHistory } = useClips();
+
+  // Shortcuts, tray actions and clipboard changes reported by the desktop shell
   useEffect(() => {
-    const api = (window as any).electronAPI;
-    if (api?.onGlobalShortcut) {
-      api.onGlobalShortcut((shortcut: string) => {
-        switch (shortcut) {
-          case 'screenshot':
-            navigateTo('screenshot_ai');
-            break;
-          case 'voice':
-            navigateTo('voice_typing');
-            break;
-          case 'clipboard':
-            navigateTo('clipboard');
-            break;
-          case 'settings':
-            navigateTo('settings');
-            break;
-          default:
-            break;
-        }
-      });
-    }
+    const api = desktop();
+    if (!api) return;
+    const modules: Record<string, NavModule> = {
+      screenshot: 'screenshot_ai', voice: 'voice_typing', clipboard: 'clipboard', settings: 'settings',
+    };
+    const off = [
+      api.onGlobalShortcut((name) => modules[name] && navigateTo(modules[name])),
+      api.onScreenshot(showScreenshot),
+      api.onPrivateMode((privacyMode) => updateSettings({ privacyMode })),
+      api.onClipboardText(addClip),
+    ];
+    return () => off.forEach((f) => f());
   }, [navigateTo]);
+
+  useEffect(() => {
+    desktop()?.syncSettings({
+      language, clipboardHistory, privacyMode: settings.privacyMode, autoStart: settings.autoStart,
+    });
+  }, [language, clipboardHistory, settings.privacyMode, settings.autoStart]);
 
   const renderActiveContent = () => {
     switch (activeModule) {

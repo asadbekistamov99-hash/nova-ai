@@ -4,7 +4,11 @@
     "tagline": "Sizning aqlli yordamchingiz",
     "ready": "Tayyor",
     "offline": "Oflayn rejim",
-    "privateMode": "Maxfiy rejim faol"
+    "privateMode": "Maxfiy rejim faol",
+    "minimize": "Yig'ish",
+    "maximize": "Kattalashtirish",
+    "close": "Yopish",
+    "private": "Maxfiy"
   },
   "modules": {
     "ask_ai": "Ask AI",
@@ -18,7 +22,8 @@
     "study_mode": "O'qish rejimi",
     "meeting_notes": "Uchrashuv qaydlari",
     "settings": "Sozlamalar",
-    "test_master": "Test Ustasi"
+    "test_master": "Test Ustasi",
+    "dashboard": "Bosh sahifa"
   },
   "dashboard": {
     "heroTitlePrefix": "Gapiring yoki ",
@@ -49,7 +54,8 @@
     "run": "Bajarish",
     "stop": "To'xtatish",
     "routingTo": "{{module}} moduliga yo'naltirilmoqda...",
-    "examples": "Masalan: 'Buni ruschaga tarjima qil' yoki 'PDF faylni xulosala'"
+    "examples": "Masalan: 'Buni ruschaga tarjima qil' yoki 'PDF faylni xulosala'",
+    "voice": "Ovozli buyruq"
   },
   "robot": {
     "states": {
@@ -78,7 +84,24 @@
     "privacyHint": "Maxfiy rejimda bulutli AI qo'ng'iroqlari o'chiriladi. Faqat mahalliy Ollama va lokal OCR ishlaydi.",
     "shortcutsLabel": "Global chaqiruv tugmasi",
     "shortcutsValue": "Ctrl + Space",
-    "save": "O'zgarishlarni saqlash"
+    "save": "O'zgarishlarni saqlash",
+    "saved": "Saqlandi",
+    "autoStart": "Windows bilan birga ishga tushirish",
+    "autoStartHint": "Kompyuter yoqilganda treyda yashirin ochiladi",
+    "tray": "Treyda ishlash",
+    "trayHint": "Oyna yopilganda ilova to'xtamaydi, treyda qoladi. Butunlay yopish: treydagi belgi → Chiqish.",
+    "keyOf": "{{name}} API kaliti",
+    "getKey": "Kalit olish: {{url}}",
+    "ollamaUrl": "Ollama manzili",
+    "keysTitle": "Kalitlar qanday saqlanadi",
+    "keysHint": "Kalitlar shu Windows foydalanuvchisining papkasida shifrlanmagan holda saqlanadi.",
+    "keyOpen": "NOVA AI'ni ochish / yashirish",
+    "protections": "Maxfiylik qanday himoyalanadi",
+    "protect1": "Ilova bizga hech qanday ma'lumot yubormaydi.",
+    "protect2": "OCR kompyuterning o'zida ishlaydi.",
+    "protect3": "AI so'rovlari faqat siz tanlagan xizmatga boradi.",
+    "aboutText": "Windows uchun ko'p tilli AI yordamchi.",
+    "version": "Versiya"
   },
   "test": {
     "title": "Test Ustasi",
@@ -202,7 +225,7 @@
     },
     "errors": {
       "no-questions": "Faylda test savollari topilmadi. Savol va variantlar belgilanishini tekshiring.",
-      "scanned-pdf": "PDF ichida matn yo'q (skanerlangan rasm). Matnli PDF yoki Word fayl kerak.",
+      "scanned-pdf": "PDF skanerlangan rasm, undan matn o'qib bo'lmadi.",
       "doc-desktop-only": "Eski .doc fayllar faqat kompyuter ilovasida ochiladi.",
       "unsupported": "Bu fayl turi qo'llab-quvvatlanmaydi.",
       "broken": "Faylni o'qib bo'lmadi. U buzilgan yoki parol bilan himoyalangan bo'lishi mumkin.",
@@ -218,13 +241,16 @@
       "ollamaOffline": "Ollama'ga ulanib bo'lmadi. Kompyuterda Ollama ishlab turganini tekshiring.",
       "noModels": "Mavjud model topilmadi. Ollama uchun avval model yuklab oling.",
       "empty": "AI bo'sh javob qaytardi.",
-      "other": "So'rov bajarilmadi."
+      "other": "So'rov bajarilmadi.",
+      "noSpeech": "Ovozni matnga aylantirish uchun Gemini yoki OpenAI kaliti kerak. Sozlamalar → AI Modellari bo'limida kiriting.",
+      "speechPrivate": "Maxfiy rejimda ovoz internetga yuborilmaydi, shuning uchun ovozli kiritish o'chiq."
     },
     "provider": "AI vositasi",
     "model": "Model",
     "you": "Siz",
     "greeting": "Salom! Savolingizni yozing.",
-    "placeholder": "Savol yozing..."
+    "placeholder": "Savol yozing...",
+    "newChat": "Yangi suhbat"
   },
   "aiTools": {
     "from": "Qaysi tildan",
@@ -278,6 +304,86 @@
       "quizHint": "Tayyor test Test Ustasi'ga saqlanadi va o'sha yerda ochiladi.",
       "flashcardsHint": "Kartochkalar Test Ustasi'ga saqlanadi va darhol boshlanadi.",
       "saved": "Test Ustasi'ga saqlandi: {{title}}"
+    },
+    "truncated": "Javob model uzunlik chegarasida to'xtadi: oxiri yetishmaydi. Matnni bo'laklab yuboring.",
+    "desktopOnly": "Bu funksiya faqat kompyuter ilovasida ishlaydi.",
+    "toTest": "Testga aylantirish",
+    "record": {
+      "mic": "Mikrofonga ulanib bo'lmadi. Mikrofon ulanganini va Windows sozlamalarida ruxsat berilganini tekshiring.",
+      "busy": "Mikrofon hozir boshqa bo'limda yozib olmoqda. Avval uni to'xtating.",
+      "system": "Kompyuter ovozini olib bo'lmadi. Bu faqat Windows'da ishlaydi.",
+      "nothing": "Nutq eshitilmadi"
+    },
+    "ocr": {
+      "lang": "Matn tili",
+      "uzb+eng": "O'zbek (lotin) + ingliz",
+      "uzb_cyrl": "O'zbek (kirill) + rus",
+      "rus": "Rus + ingliz",
+      "eng": "Ingliz",
+      "all": "Hammasi (sekinroq)",
+      "working": "O'qilmoqda...",
+      "pick": "Rasm yoki PDF tanlang, shu yerga tashlang yoki Ctrl+V bosing",
+      "hint": "Kompyuterning o'zida, internetsiz ishlaydi. Natijani tekshirib chiqing.",
+      "text": "Matn",
+      "table": "Jadval"
+    },
+    "clip": {
+      "enabled": "Tarixni yozib borish",
+      "clear": "Tozalash",
+      "hint": "Tarix faqat shu kompyuterda saqlanadi. Parol va karta raqamiga o'xshash matnlar yashiriladi va diskka yozilmaydi.",
+      "empty": "Hali hech narsa nusxalanmagan. Istalgan dasturda Ctrl+C bosing.",
+      "show": "Ko'rsatish",
+      "pin": "Qadash",
+      "kinds": {
+        "text": "Matn",
+        "url": "Havola",
+        "email": "Email",
+        "phone": "Telefon",
+        "code": "Kod",
+        "secret": "Maxfiy"
+      }
+    },
+    "shot": {
+      "screen": "Ekranni olish",
+      "window": "Oynani tanlash",
+      "noWindows": "Ochiq oyna topilmadi.",
+      "failed": "Ekranni suratga olib bo'lmadi.",
+      "empty": "Istalgan joyda Ctrl+Shift+S bosing yoki yuqoridagi tugmani ishlating.",
+      "cropHint": "Kerakli joyni sichqoncha bilan belgilang.",
+      "whole": "To'liq rasm",
+      "extract": "Matnni ajratish",
+      "explain": "Tushuntirish",
+      "solve": "Yechish",
+      "summary": "Xulosa",
+      "translate": "Tarjima",
+      "ask": "Rasm haqida savol bering..."
+    },
+    "voice": {
+      "polish": "Tinish belgilarini qo'yish",
+      "lang": "Nutq tili",
+      "start": "Yozishni boshlash",
+      "stop": "To'xtatish",
+      "idle": "Tugmani bosib gapiring",
+      "starting": "Mikrofon ulanmoqda...",
+      "recording": "Yozib olinmoqda. Tugatgach yana bosing.",
+      "writing": "Matnga aylantirilmoqda...",
+      "privacy": "Yozuv matnga aylantirish uchun Gemini yoki OpenAI'ga yuboriladi.",
+      "insert": "Oldingi oynaga qo'yish",
+      "insertHint": "Matn siz oxirgi ishlagan dasturga qo'yiladi",
+      "insertFailed": "Avtomatik qo'yib bo'lmadi. Matn nusxalandi: Ctrl+V bosing.",
+      "clear": "Tozalash"
+    },
+    "meet": {
+      "recording": "Yozib olinmoqda",
+      "start": "Uchrashuvni yozish",
+      "system": "Kompyuter ovozi ham (Zoom, Meet, Teams)",
+      "consent": "Barcha qatnashchilar yozib olishga rozi",
+      "hint": "Matn har {{n}} daqiqada chiqadi. Ovoz matnga aylantirish uchun Gemini yoki OpenAI'ga yuboriladi va diskda saqlanmaydi. Ilovani yopishdan oldin natijani saqlang.",
+      "transcript": "Suhbat matni",
+      "retry": "Qayta urinish",
+      "paste": "Tayyor matn bo'lsa, shu yerga qo'ying",
+      "make": "Bayonnoma tuzish",
+      "minutes": "Bayonnoma"
     }
   }
 }

@@ -33,7 +33,7 @@ export const Settings: React.FC = () => {
 
         {savedNotice && (
           <span className="flex items-center gap-1.5 text-xs text-emerald-300 bg-emerald-950/80 px-3 py-1.5 rounded-full border border-emerald-500/50 animate-pulse shadow-glow-cyan-sm" style={{ textShadow: '0 0 8px rgba(52, 211, 153, 0.3)' }}>
-            <Check className="w-4 h-4 flex-shrink-0" /> Settings Saved Locally
+            <Check className="w-4 h-4 flex-shrink-0" /> {t('settings.saved')}
           </span>
         )}
       </div>
@@ -68,7 +68,7 @@ export const Settings: React.FC = () => {
           <div className="space-y-4">
             <div>
               <label className="text-xs font-semibold text-slate-200 block mb-1">
-                Launch on Windows Startup
+                {t('settings.autoStart')}
               </label>
               <div className="flex items-center gap-3">
                 <input
@@ -77,16 +77,16 @@ export const Settings: React.FC = () => {
                   onChange={(e) => updateSettings({ autoStart: e.target.checked })}
                   className="accent-nova-cyan"
                 />
-                <span className="text-xs text-slate-400">Silently start in system tray at boot</span>
+                <span className="text-xs text-slate-400">{t('settings.autoStartHint')}</span>
               </div>
             </div>
 
             <div>
               <label className="text-xs font-semibold text-slate-200 block mb-1">
-                System Tray Minimization
+                {t('settings.tray')}
               </label>
               <span className="text-xs text-slate-400 block mb-2">
-                Closing window minimizes to the Windows system tray rather than terminating process.
+                {t('settings.trayHint')}
               </span>
             </div>
           </div>
@@ -110,51 +110,27 @@ export const Settings: React.FC = () => {
               </select>
             </div>
 
-            <div>
-              <label className="text-xs font-semibold text-slate-200 block mb-1">
-                Google Gemini API Key
-              </label>
-              <input
-                type="password"
-                value={settings.gemini_api_key}
-                onChange={(e) => updateSettings({ gemini_api_key: e.target.value })}
-                placeholder="Get from console.cloud.google.com"
-                className="w-full bg-[#050b1a] text-xs text-white border border-nova-border rounded-xl px-3 py-2 focus:outline-none placeholder-slate-500"
-              />
-              <p className="text-[10px] text-slate-400 mt-1">Get from: https://aistudio.google.com/apikey</p>
-            </div>
+            {([
+              ['gemini_api_key', 'Google Gemini', 'aistudio.google.com/apikey'],
+              ['openai_api_key', 'OpenAI', 'platform.openai.com/api-keys'],
+              ['claude_api_key', 'Anthropic Claude', 'console.anthropic.com'],
+            ] as const).map(([key, name, url]) => (
+              <div key={key}>
+                <label htmlFor={key} className="text-xs font-semibold text-slate-200 block mb-1">{t('settings.keyOf', { name })}</label>
+                <input
+                  id={key}
+                  type="password"
+                  value={settings[key]}
+                  onChange={(e) => updateSettings({ [key]: e.target.value })}
+                  className="w-full bg-[#050b1a] text-xs text-white border border-nova-border rounded-xl px-3 py-2 focus:outline-none"
+                />
+                <p className="text-[10px] text-slate-400 mt-1 select-text">{t('settings.getKey', { url })}</p>
+              </div>
+            ))}
 
             <div>
               <label className="text-xs font-semibold text-slate-200 block mb-1">
-                OpenAI API Key
-              </label>
-              <input
-                type="password"
-                value={settings.openai_api_key}
-                onChange={(e) => updateSettings({ openai_api_key: e.target.value })}
-                placeholder="Get from platform.openai.com/account/api-keys"
-                className="w-full bg-[#050b1a] text-xs text-white border border-nova-border rounded-xl px-3 py-2 focus:outline-none placeholder-slate-500"
-              />
-              <p className="text-[10px] text-slate-400 mt-1">Get from: https://platform.openai.com/account/api-keys</p>
-            </div>
-
-            <div>
-              <label className="text-xs font-semibold text-slate-200 block mb-1">
-                Anthropic Claude API Key
-              </label>
-              <input
-                type="password"
-                value={settings.claude_api_key}
-                onChange={(e) => updateSettings({ claude_api_key: e.target.value })}
-                placeholder="Get from console.anthropic.com"
-                className="w-full bg-[#050b1a] text-xs text-white border border-nova-border rounded-xl px-3 py-2 focus:outline-none placeholder-slate-500"
-              />
-              <p className="text-[10px] text-slate-400 mt-1">Get from: https://console.anthropic.com/account/keys</p>
-            </div>
-
-            <div>
-              <label className="text-xs font-semibold text-slate-200 block mb-1">
-                Local Ollama Endpoint URL
+                {t('settings.ollamaUrl')}
               </label>
               <input
                 type="text"
@@ -165,8 +141,8 @@ export const Settings: React.FC = () => {
             </div>
 
             <div className="p-3 rounded-xl bg-slate-900/60 border border-nova-border text-xs text-slate-300">
-              <span className="font-semibold text-nova-cyan block mb-1">Secret Storage Security</span>
-              API keys are stored unencrypted in this Windows user's app data.
+              <span className="font-semibold text-nova-cyan block mb-1">{t('settings.keysTitle')}</span>
+              {t('settings.keysHint')}
             </div>
           </div>
         )}
@@ -174,10 +150,10 @@ export const Settings: React.FC = () => {
         {activeTab === 'shortcuts' && (
           <div className="space-y-3">
             {[
-              { label: 'Open / Toggle NOVA AI', key: 'Ctrl + Space' },
-              { label: 'Capture Screenshot AI', key: 'Ctrl + Shift + S' },
-              { label: 'Smart Clipboard Manager', key: 'Ctrl + Shift + V' },
-              { label: 'Voice Command Activation', key: 'Ctrl + Shift + M' },
+              { label: t('settings.keyOpen'), key: 'Ctrl + Space' },
+              { label: t('modules.screenshot_ai'), key: 'Ctrl + Shift + S' },
+              { label: t('modules.clipboard'), key: 'Ctrl + Alt + V' },
+              { label: t('modules.voice_typing'), key: 'Ctrl + Alt + M' },
             ].map((sc) => (
               <div key={sc.label} className="flex items-center justify-between p-2.5 rounded-xl bg-[#050c20] border border-nova-border/50">
                 <span className="text-xs text-slate-200">{sc.label}</span>
@@ -209,10 +185,10 @@ export const Settings: React.FC = () => {
             </div>
 
             <div className="text-xs text-slate-300 space-y-1.5 p-3 rounded-xl bg-[#050c20]">
-              <span className="font-bold text-emerald-400 block mb-1">Active Privacy Protections:</span>
-              <p>• Zero telemetry logging of keystrokes or passwords.</p>
-              <p>• Local OCR on-device execution first.</p>
-              <p>• Microphone recording displays explicit live indicator.</p>
+              <span className="font-bold text-emerald-400 block mb-1">{t('settings.protections')}</span>
+              <p>• {t('settings.protect1')}</p>
+              <p>• {t('settings.protect2')}</p>
+              <p>• {t('settings.protect3')}</p>
             </div>
           </div>
         )}
@@ -224,12 +200,12 @@ export const Settings: React.FC = () => {
                 <div className="w-4 h-4 rounded-full bg-nova-cyan"></div>
               </div>
               <div>
-                <h3 className="text-sm font-bold text-white">NOVA AI Windows Assistant</h3>
-                <span className="text-[11px] text-slate-400 font-mono">Version 1.0.0-PROD (Build 2026.10)</span>
+                <h3 className="text-sm font-bold text-white">NOVA AI</h3>
+                <span className="text-[11px] text-slate-400 font-mono">{t('settings.version')} 1.0.0</span>
               </div>
             </div>
-            <p>Designed and built as a production-grade multilingual AI companion for Windows 10 and Windows 11.</p>
-            <p className="text-slate-400">© 2026 NOVA AI. All rights reserved.</p>
+            <p>{t('settings.aboutText')}</p>
+            <p className="text-slate-400">© 2026 NOVA AI</p>
           </div>
         )}
 

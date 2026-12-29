@@ -1,4 +1,10 @@
+import { desktop } from '../../services/desktop';
+import { currentOcrLangs, ocrCanvas, wordsToText } from '../../services/ocr';
+import { putKept } from '../../services/useAiTask';
 import { SourceDoc, SourceLine } from './types';
+
+/** "3/12" while a scanned PDF is being recognised. */
+export const OCR_PROGRESS = 'ocr.progress';
 
 interface Piece { x: number; y: number; w: number; h: number; text: string; bold: boolean }
 
@@ -53,7 +59,24 @@ export const readPdf = async (data: Uint8Array): Promise<SourceDoc> => {
       });
       page.cleanup();
     }
+    // No text layer: a scan. Recognise the page pictures instead.
+    if (!lines.length && desktop()?.ocr) {
+      for (let n = 1; n <= pdf.numPages; n += 1) {
+        putKept(OCR_PROGRESS, `${n}/${pdf.numPages}`);
+        const page = await pdf.getPage(n);
+        const base = page.getViewport({ scale: 1 });
+        const viewport = page.getViewport({ scale: Math.min(4, 2600 / Math.max(base.width, base.height)) });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(viewport.width);
+        canvas.height = Math.round(viewport.height);
+        await page.render({ canvasContext: canvas.getContext('2d')!, viewport }).promise;
+        const text = wordsToText(await ocrCanvas(canvas, currentOcrLangs()), false);
+        if (text) text.split('\n').forEach((line) => lines.push({ text: line }));
+        page.cleanup();
+      }
+    }
   } finally {
+    putKept(OCR_PROGRESS, '');
     await pdf.destroy();
   }
   if (!lines.length) throw new Error('scanned-pdf');

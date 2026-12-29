@@ -4,7 +4,11 @@
     "tagline": "Your Intelligent Companion",
     "ready": "Ready",
     "offline": "Offline Mode",
-    "privateMode": "Private Mode Active"
+    "privateMode": "Private Mode Active",
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "close": "Close",
+    "private": "Private"
   },
   "modules": {
     "ask_ai": "Ask AI",
@@ -18,7 +22,8 @@
     "study_mode": "Study Mode",
     "meeting_notes": "Meeting Notes",
     "settings": "Settings",
-    "test_master": "Test Master"
+    "test_master": "Test Master",
+    "dashboard": "Overview"
   },
   "dashboard": {
     "heroTitlePrefix": "Speak or ",
@@ -49,7 +54,8 @@
     "run": "Run",
     "stop": "Stop",
     "routingTo": "Routing to {{module}}...",
-    "examples": "Try: 'Translate this to Russian' or 'Summarize this PDF'"
+    "examples": "Try: 'Translate this to Russian' or 'Summarize this PDF'",
+    "voice": "Voice command"
   },
   "robot": {
     "states": {
@@ -78,7 +84,24 @@
     "privacyHint": "In Privacy Mode, all cloud AI calls are disabled. Only local Ollama models and local OCR run.",
     "shortcutsLabel": "Global Hotkey",
     "shortcutsValue": "Ctrl + Space",
-    "save": "Save Changes"
+    "save": "Save Changes",
+    "saved": "Saved",
+    "autoStart": "Start with Windows",
+    "autoStartHint": "Opens hidden in the tray when the computer starts",
+    "tray": "Running in the tray",
+    "trayHint": "Closing the window keeps the app in the tray. To quit: tray icon → Exit.",
+    "keyOf": "{{name}} API key",
+    "getKey": "Get a key: {{url}}",
+    "ollamaUrl": "Ollama address",
+    "keysTitle": "How keys are stored",
+    "keysHint": "Keys are stored unencrypted in this Windows user's app data.",
+    "keyOpen": "Open / hide NOVA AI",
+    "protections": "How your privacy is protected",
+    "protect1": "The app sends us no data.",
+    "protect2": "OCR runs on this computer.",
+    "protect3": "AI requests go only to the service you chose.",
+    "aboutText": "A multilingual AI assistant for Windows.",
+    "version": "Version"
   },
   "test": {
     "title": "Test Master",
@@ -202,7 +225,7 @@
     },
     "errors": {
       "no-questions": "No test questions found in the file. Check how questions and options are marked.",
-      "scanned-pdf": "The PDF contains no text (it is a scan). A text PDF or Word file is needed.",
+      "scanned-pdf": "The PDF is a scan and no text could be read from it.",
       "doc-desktop-only": "Old .doc files open only in the desktop app.",
       "unsupported": "This file type is not supported.",
       "broken": "The file could not be read. It may be damaged or password-protected.",
@@ -218,13 +241,16 @@
       "ollamaOffline": "Could not reach Ollama. Check that it is running on this computer.",
       "noModels": "No models available. For Ollama, download a model first.",
       "empty": "The AI returned an empty reply.",
-      "other": "The request failed."
+      "other": "The request failed.",
+      "noSpeech": "Speech to text needs a Gemini or OpenAI key. Add it under Settings → AI Models.",
+      "speechPrivate": "Private mode keeps recordings off the internet, so speech to text is off."
     },
     "provider": "AI provider",
     "model": "Model",
     "you": "You",
     "greeting": "Hello! Type your question.",
-    "placeholder": "Ask anything..."
+    "placeholder": "Ask anything...",
+    "newChat": "New chat"
   },
   "aiTools": {
     "from": "From language",
@@ -278,6 +304,86 @@
       "quizHint": "The finished quiz is saved to Test Master and opens there.",
       "flashcardsHint": "The cards are saved to Test Master and start right away.",
       "saved": "Saved to Test Master: {{title}}"
+    },
+    "truncated": "The reply stopped at the model's length limit, so its end is missing. Send the text in parts.",
+    "desktopOnly": "This works only in the desktop app.",
+    "toTest": "Make a test",
+    "record": {
+      "mic": "Could not use the microphone. Check that it is connected and allowed in Windows settings.",
+      "busy": "Another section is already recording. Stop it first.",
+      "system": "Could not record the computer's sound. This works only on Windows.",
+      "nothing": "No speech heard"
+    },
+    "ocr": {
+      "lang": "Text language",
+      "uzb+eng": "Uzbek (Latin) + English",
+      "uzb_cyrl": "Uzbek (Cyrillic) + Russian",
+      "rus": "Russian + English",
+      "eng": "English",
+      "all": "All (slower)",
+      "working": "Reading...",
+      "pick": "Choose a picture or PDF, drop it here, or press Ctrl+V",
+      "hint": "Runs on this computer without internet. Check the result.",
+      "text": "Text",
+      "table": "Table"
+    },
+    "clip": {
+      "enabled": "Keep history",
+      "clear": "Clear",
+      "hint": "History stays on this computer. Text that looks like a password or card number is hidden and not written to disk.",
+      "empty": "Nothing copied yet. Press Ctrl+C in any program.",
+      "show": "Show",
+      "pin": "Pin",
+      "kinds": {
+        "text": "Text",
+        "url": "Link",
+        "email": "Email",
+        "phone": "Phone",
+        "code": "Code",
+        "secret": "Secret"
+      }
+    },
+    "shot": {
+      "screen": "Capture screen",
+      "window": "Choose a window",
+      "noWindows": "No open windows found.",
+      "failed": "Could not capture the screen.",
+      "empty": "Press Ctrl+Shift+S anywhere, or use the button above.",
+      "cropHint": "Drag over the part you need.",
+      "whole": "Whole picture",
+      "extract": "Extract text",
+      "explain": "Explain",
+      "solve": "Solve",
+      "summary": "Summary",
+      "translate": "Translate",
+      "ask": "Ask about the picture..."
+    },
+    "voice": {
+      "polish": "Add punctuation",
+      "lang": "Spoken language",
+      "start": "Start recording",
+      "stop": "Stop",
+      "idle": "Press the button and speak",
+      "starting": "Connecting the microphone...",
+      "recording": "Recording. Press again when done.",
+      "writing": "Turning speech into text...",
+      "privacy": "The recording is sent to Gemini or OpenAI to become text.",
+      "insert": "Insert into previous window",
+      "insertHint": "Pastes the text into the program you used last",
+      "insertFailed": "Could not paste automatically. The text is copied: press Ctrl+V.",
+      "clear": "Clear"
+    },
+    "meet": {
+      "recording": "Recording",
+      "start": "Record meeting",
+      "system": "Computer sound too (Zoom, Meet, Teams)",
+      "consent": "Everyone present agreed to be recorded",
+      "hint": "Text appears every {{n}} minutes. The sound goes to Gemini or OpenAI to become text and is not kept on disk. Save the result before you exit the app.",
+      "transcript": "Transcript",
+      "retry": "Try again",
+      "paste": "If you already have a transcript, paste it here",
+      "make": "Write minutes",
+      "minutes": "Minutes"
     }
   }
 }

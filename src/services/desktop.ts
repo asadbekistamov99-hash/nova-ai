@@ -1,0 +1,17 @@
+export interface OcrWord { text: string; x0: number; x1: number; h: number }
+
+interface DesktopApi {
+  platform: string;
+  captureScreen(): Promise<string>;
+  listWindows(): Promise<Array<{ id: string; name: string; image: string }>>;
+  ocr(image: Uint8Array, langs: string[]): Promise<OcrWord[][]>;
+  typeIntoLastWindow(text: string): Promise<boolean>;
+  syncSettings(settings: Record<string, unknown>): void;
+  onGlobalShortcut(cb: (name: string) => void): () => void;
+  onScreenshot(cb: (image: string) => void): () => void;
+  onPrivateMode(cb: (on: boolean) => void): () => void;
+  onClipboardText(cb: (text: string) => void): () => void;
+}
+
+/** Undefined when the page runs in a plain browser (npm run dev). */
+export const desktop = (): DesktopApi | undefined => (window as any).electronAPI;

@@ -8,15 +8,19 @@ interface Task {
   busy: boolean;
   output: string;
   error: string | null;
+  /** The reply was cut at the provider's length limit. */
+  truncated: boolean;
 }
 
 // Module-level, so a running request and its result survive switching modules.
 const values = new Map<string, unknown>();
 const listeners = new Set<() => void>();
-const put = (key: string, value: unknown) => {
+export const putKept = (key: string, value: unknown) => {
   values.set(key, value);
   listeners.forEach((l) => l());
 };
+/** Current value outside React. */
+export const readKept = <T>(key: string, initial: T): T => (values.has(key) ? (values.get(key) as T) : initial);
 const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => listeners.delete(l);
@@ -25,25 +29,25 @@ const subscribe = (l: () => void) => {
 /** useState that keeps its value while the module is closed. */
 export const useKept = <T>(key: string, initial: T): [T, (value: T) => void] => {
   const value = useSyncExternalStore(subscribe, () => (values.has(key) ? (values.get(key) as T) : initial));
-  return [value, (v) => put(key, v)];
+  return [value, (v) => putKept(key, v)];
 };
 
-const IDLE: Task = { busy: false, output: '', error: null };
+const IDLE: Task = { busy: false, output: '', error: null, truncated: false };
 
 export const useAiTask = (name: string) => {
   const key = `task:${name}`;
   const [task] = useKept<Task>(key, IDLE);
-  const patch = (p: Partial<Task>) => put(key, { ...((values.get(key) as Task) ?? IDLE), ...p });
+  const patch = (p: Partial<Task>) => putKept(key, { ...((values.get(key) as Task) ?? IDLE), ...p });
 
   /** Sends one prompt; resolves with the reply, or null after an error. */
-  const run = async (prompt: string): Promise<string | null> => {
+  const run = async (prompt: string, images?: string[]): Promise<string | null> => {
     if ((values.get(key) as Task)?.busy) return null;
     patch({ busy: true, error: null });
     setRobotState('THINKING');
     try {
       const access = getAccess(getSettings());
-      const text = await sendChat(access, await resolveModel(access), [{ role: 'user', content: prompt }]);
-      patch({ busy: false, output: text });
+      const { text, truncated } = await sendChat(access, await resolveModel(access), [{ role: 'user', content: prompt, images }]);
+      patch({ busy: false, output: text, truncated });
       triggerRobotPulse('SUCCESS', 1500);
       return text;
     } catch (e) {
@@ -52,7 +56,7 @@ export const useAiTask = (name: string) => {
       return null;
     }
   };
-  return { ...task, run, setOutput: (output: string) => patch({ output, error: null }), setError: (error: string | null) => patch({ error }) };
+  return { ...task, run, setOutput: (output: string) => patch({ output, error: null, truncated: false }), setError: (error: string | null) => patch({ error }) };
 };
 
 const LANGUAGE_NAMES = { uz: 'Uzbek (Latin script)', en: 'English', ru: 'Russian' } as const;

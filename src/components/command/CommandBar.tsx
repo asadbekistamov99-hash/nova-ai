@@ -1,67 +1,74 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import { Mic, Play, Settings as SettingsIcon, Sparkles } from 'lucide-react';
 import { useLanguage } from '../../stores/useLanguageStore';
 import { useRobot } from '../../stores/useRobotStore';
 import { useNavigation } from '../../stores/useNavigationStore';
-import { IntentRouter } from '../../services/intentRouter';
+import { explainError } from '../../services/aiAccess';
+import { recordError, Recording, speechToText, startRecording } from '../../services/recorder';
+import { runCommand } from '../../services/runCommand';
 
 export const CommandBar: React.FC = () => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { robotState, setRobotState, triggerRobotPulse } = useRobot();
   const { navigateTo } = useNavigation();
   const [commandText, setCommandText] = useState('');
   const [isVoiceActive, setIsVoiceActive] = useState(false);
   const [routedHint, setRoutedHint] = useState<string | null>(null);
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const recording = useRef<Recording | null>(null);
 
-  useEffect(() => {
-    return () => {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    };
-  }, []);
+  const execute = async (text: string) => {
+    if (!text.trim()) return;
+    setRoutedHint(null);
+    setCommandText('');
+    await runCommand(text.trim());
+  };
 
-  const handleToggleVoice = () => {
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    if (isVoiceActive) {
-      setIsVoiceActive(false);
-      setRobotState('IDLE');
-    } else {
-      setIsVoiceActive(true);
-      setRobotState('LISTENING');
-      // Simulated voice input demo
-      timeoutRef.current = setTimeout(() => {
-        setCommandText('Translate this text into Russian');
-        setIsVoiceActive(false);
-        setRobotState('THINKING');
-      }, 2500);
+  const fail = (e: unknown) => {
+    const key = recordError(e);
+    setIsVoiceActive(false);
+    setRoutedHint(key ? t(key) : explainError(e));
+    triggerRobotPulse('ERROR', 2000);
+  };
+
+  const stopVoice = async () => {
+    const own = recording.current;
+    recording.current = null;
+    await own?.stop();
+  };
+
+  const handleToggleVoice = async () => {
+    if (isVoiceActive) return stopVoice();
+    setRoutedHint(null);
+    setIsVoiceActive(true);
+    setRobotState('LISTENING');
+    try {
+      recording.current = await startRecording({
+        onSilence: stopVoice,
+        onPart: async (blob) => {
+          setIsVoiceActive(false);
+          setRobotState('THINKING');
+          try {
+            const text = await speechToText(blob, language);
+            if (!text) {
+              setRobotState('IDLE');
+              setRoutedHint(t('aiTools.record.nothing'));
+              return;
+            }
+            triggerRobotPulse('SUCCESS', 1200);
+            await execute(text);
+          } catch (e) {
+            fail(e);
+          }
+        },
+      });
+    } catch (e) {
+      fail(e);
     }
   };
 
   const handleExecuteCommand = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (!commandText.trim()) return;
-
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    const input = commandText.trim();
-    setRobotState('THINKING');
-
-    // Intent routing
-    timeoutRef.current = setTimeout(() => {
-      const result = IntentRouter.routeCommand(input);
-      setRobotState('PROCESSING');
-      setRoutedHint(result.explanation);
-
-      timeoutRef.current = setTimeout(() => {
-        setRobotState('SUCCESS');
-        navigateTo(result.intent);
-
-        timeoutRef.current = setTimeout(() => {
-          setRobotState('IDLE');
-          setRoutedHint(null);
-          setCommandText('');
-        }, 1800);
-      }, 800);
-    }, 600);
+    e?.preventDefault();
+    execute(commandText);
   };
 
   return (
@@ -69,7 +76,7 @@ export const CommandBar: React.FC = () => {
       {/* Dynamic intent feedback bubble if available */}
       {routedHint && (
         <div className="mb-2 flex items-center justify-center">
-          <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-950/80 border border-nova-cyan/40 text-xs text-nova-cyan shadow-glow-cyan-sm animate-pulse">
+          <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-950/80 border border-nova-cyan/40 text-xs text-nova-cyan shadow-glow-cyan-sm" role="status">
             <Sparkles className="w-3.5 h-3.5" />
             <span>{routedHint}</span>
           </div>
@@ -88,7 +95,7 @@ export const CommandBar: React.FC = () => {
                 ? 'bg-gradient-to-r from-nova-cyan to-nova-blue text-white shadow-glow-ring scale-105'
                 : 'bg-[#0f214a] text-nova-cyan border border-nova-cyan/50 hover:border-nova-cyan hover:shadow-glow-cyan-sm'
             }`}
-            title="Toggle Voice Command"
+            title={t('commandBar.voice')} aria-label={t('commandBar.voice')}
           >
             {/* Outer animated halo ring */}
             {(isVoiceActive || robotState === 'LISTENING') && (
