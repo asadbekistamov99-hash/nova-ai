@@ -2,7 +2,7 @@
   "name": "nova-ai",
   "version": "1.5.0",
   "description": "NOVA AI - Production-Ready Windows Desktop AI Assistant",
-  "main": "dist-electron/main.js",
+  "main": "dist-electron/boot.js",
   "scripts": {
     "dev": "vite",
     "compile:electron": "tsc -p tsconfig.electron.json && node -e \"fs.copyFileSync('apps/desktop/electron/helper.ps1','dist-electron/helper.ps1')\"",
@@ -70,30 +70,20 @@
     "win": {
       "target": [
         {
-          "target": "nsis",
+          "target": "portable",
           "arch": [
             "x64"
           ]
         }
       ],
-      "artifactName": "NOVA-AI-Setup-${version}.${ext}"
+      "signAndEditExecutable": false
     },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "shortcutName": "NOVA AI",
-      "uninstallDisplayName": "NOVA AI",
-      "installerLanguages": [
-        "en_US",
-        "ru_RU"
-      ],
-      "displayLanguageSelector": true,
-      "warningsAsErrors": false,
-      "differentialPackage": false
+    "copyright": "NOVA AI",
+    "portable": {
+      "artifactName": "NOVA-AI-Setup-${version}.exe",
+      "splashImage": "build/splash.bmp"
     },
-    "copyright": "NOVA AI"
+    "afterPack": "build/afterPack.cjs"
   },
   "author": "NOVA AI"
 }

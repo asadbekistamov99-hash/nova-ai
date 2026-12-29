@@ -133,6 +133,18 @@ const loadPage = (window: BrowserWindow, view = '') => {
   else window.loadURL(`${process.env.VITE_DEV_SERVER_URL ?? 'http://localhost:5173'}${view ? `?${view}=1` : ''}`);
 };
 
+// What was chosen in the installer goes to the main window once.
+const firstStart = () => path.join(app.getPath('userData'), 'first-start.json');
+ipcMain.on('first-start', (event) => {
+  let chosen: unknown = null;
+  try {
+    if (event.sender === mainWindow?.webContents) chosen = JSON.parse(fs.readFileSync(firstStart(), 'utf8'));
+  } catch {
+    // Not the first start.
+  }
+  event.returnValue = chosen; // only the first value given is sent
+});
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1240,
@@ -152,6 +164,7 @@ function createWindow() {
   });
 
   loadPage(mainWindow);
+  mainWindow.webContents.once('did-finish-load', () => fs.rmSync(firstStart(), { force: true }));
 
   mainWindow.once('ready-to-show', () => {
     if (!process.argv.includes('--hidden')) mainWindow?.show();
@@ -229,8 +242,7 @@ ipcMain.on('sync-settings', (_event, next: Partial<typeof shell>) => {
   if (app.isPackaged && process.platform === 'win32' && (autoStartChanged || shell.autoStart)) {
     app.setLoginItemSettings({
       openAtLogin: shell.autoStart,
-      // The portable build unpacks to a temporary folder; Windows must start the original file.
-      path: process.env.PORTABLE_EXECUTABLE_FILE ?? process.execPath,
+      path: process.execPath,
       args: ['--hidden'],
     });
   }

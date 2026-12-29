@@ -547,5 +547,44 @@
     "addPack": "To'plam qo'shish",
     "simple": "Oddiy shakllar",
     "badPack": "Kursor topilmadi. ZIP yoki .cur, .ani fayllarni tanlang"
+  },
+  "setup": {
+    "tagline": "Kompyuteringizdagi aqlli yordamchi",
+    "install": "O'rnatish",
+    "update": "Yangilash",
+    "change": "O'zgartirish",
+    "where": "Qayerga o'rnatilsin?",
+    "pick": "Tanlash...",
+    "need": "Kerakli joy",
+    "free": "Diskda bo'sh joy",
+    "desktop": "Ish stoliga belgi qo'yilsin",
+    "menu": "\"Пуск\" menyusiga qo'shilsin",
+    "autoStart": "Windows bilan birga ishga tushsin",
+    "back": "Orqaga",
+    "close": "Yopish",
+    "preparing": "Tayyorlanmoqda...",
+    "copying": "Fayllar joylanmoqda...",
+    "didYouKnow": "Bilasizmi?",
+    "tips": {
+      "0": "Ctrl+Alt+N ekran tepasidagi panelni ochadi: musiqa, fayllar, AI va fon rasmlari.",
+      "1": "Test Ustasi TXT, Word yoki PDF fayldan test tayyorlab beradi.",
+      "2": "Bezak bo'limida fon rasmi, ekrandagi soat va sichqoncha ko'rsatkichini o'zgartirasiz.",
+      "3": "Robot sichqonchangizga qaraydi. Ustiga olib borsangiz, qo'l silkiydi!"
+    },
+    "ready": "Hammasi tayyor!",
+    "readyText": "NOVA AI kompyuteringizga o'rnatildi",
+    "launch": "Ishga tushirish",
+    "remove": "O'chirish",
+    "removeText": "NOVA AI kompyuteringizdan o'chirilsinmi?",
+    "keep": "Sozlamalar va testlaringiz saqlanib qoladi.",
+    "removed": "O'chirildi",
+    "removedText": "Oyna yopilgach, qolgan fayllar ham tozalanadi.",
+    "errors": {
+      "folder": "Bu papkaga yozib bo'lmaydi, boshqasini tanlang",
+      "space": "Diskda joy yetarli emas",
+      "copy": "Fayllar joylanmadi. NOVA AI'ni yoping va qayta urinib ko'ring",
+      "list": "O'rnatilgan fayllar ro'yxati topilmadi",
+      "busy": "Biroz kuting"
+    }
   }
 }

@@ -1,3 +1,4 @@
+import { desktop } from '../services/desktop';
 import { useState, useEffect } from 'react';
 
 export const NOTCH_THEMES = ['nova', 'black', 'graphite', 'glass', 'sunset'] as const;
@@ -60,6 +61,11 @@ try {
   }
 } catch {
   // Use default
+}
+
+if (desktop()?.firstStart?.autoStart) {
+  currentSettings = { ...currentSettings, autoStart: true };
+  localStorage.setItem('nova_settings', JSON.stringify(currentSettings));
 }
 
 const listeners = new Set<(settings: SettingsState) => void>();

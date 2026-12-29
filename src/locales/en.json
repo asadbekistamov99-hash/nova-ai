@@ -547,5 +547,44 @@
     "addPack": "Add a set",
     "simple": "Simple shapes",
     "badPack": "No pointers found. Choose a ZIP or .cur, .ani files"
+  },
+  "setup": {
+    "tagline": "Your intelligent companion on the computer",
+    "install": "Install",
+    "update": "Update",
+    "change": "Change",
+    "where": "Where should it be installed?",
+    "pick": "Browse...",
+    "need": "Space needed",
+    "free": "Free on the disk",
+    "desktop": "Put an icon on the desktop",
+    "menu": "Add to the Start menu",
+    "autoStart": "Start together with Windows",
+    "back": "Back",
+    "close": "Close",
+    "preparing": "Preparing...",
+    "copying": "Copying files...",
+    "didYouKnow": "Did you know?",
+    "tips": {
+      "0": "Ctrl+Alt+N opens the panel at the top of the screen: music, files, AI and wallpapers.",
+      "1": "Test Master makes a test out of a TXT, Word or PDF file.",
+      "2": "In Personalize you change the wallpaper, the desktop clock and the pointer.",
+      "3": "The robot looks at your pointer. Move over it and it waves!"
+    },
+    "ready": "All done!",
+    "readyText": "NOVA AI is installed on your computer",
+    "launch": "Launch",
+    "remove": "Uninstall",
+    "removeText": "Remove NOVA AI from your computer?",
+    "keep": "Your settings and tests will be kept.",
+    "removed": "Uninstalled",
+    "removedText": "The remaining files are cleared once this window is closed.",
+    "errors": {
+      "folder": "This folder cannot be written to, choose another",
+      "space": "Not enough space on the disk",
+      "copy": "The files could not be copied. Close NOVA AI and try again",
+      "list": "The list of installed files is missing",
+      "busy": "Please wait"
+    }
   }
 }

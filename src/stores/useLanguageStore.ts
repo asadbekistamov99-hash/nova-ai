@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import en from '../locales/en.json';
 import uz from '../locales/uz.json';
 import ru from '../locales/ru.json';
+import { desktop } from '../services/desktop';
 
 export type Language = 'uz' | 'en' | 'ru';
 
@@ -11,6 +12,8 @@ const translations: Record<Language, any> = {
   ru,
 };
 
+const chosen = desktop()?.firstStart?.language;
+if (chosen && chosen in translations) localStorage.setItem('nova_language', chosen);
 const savedLanguage = localStorage.getItem('nova_language') as Language;
 let currentLanguage: Language = savedLanguage in translations ? savedLanguage : 'en';
 const listeners = new Set<(lang: Language) => void>();

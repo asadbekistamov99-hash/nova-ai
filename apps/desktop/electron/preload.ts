@@ -8,6 +8,16 @@ const on = <T,>(channel: string) => (callback: (value: T) => void): (() => void)
 
 contextBridge.exposeInMainWorld('electronAPI', {
   platform: process.platform,
+  firstStart: ipcRenderer.sendSync('first-start') ?? null,
+  setup: {
+    info: () => ipcRenderer.invoke('setup-info'),
+    pick: (current: string) => ipcRenderer.invoke('setup-pick', current),
+    install: (choice: unknown) => ipcRenderer.invoke('setup-install', choice),
+    uninstall: () => ipcRenderer.invoke('setup-uninstall'),
+    launch: () => ipcRenderer.send('setup-launch'),
+    close: () => ipcRenderer.send('setup-close'),
+    onProgress: on<number>('setup-progress'),
+  },
   minimize: () => ipcRenderer.send('window-minimize'),
   maximize: () => ipcRenderer.send('window-maximize'),
   close: () => ipcRenderer.send('window-close'),

@@ -2,7 +2,21 @@ export interface OcrWord { text: string; x0: number; x1: number; h: number }
 
 export interface PointerPart { size: number; pixels: Uint8Array; tip?: [number, number] }
 
+export interface SetupInfo { removing: boolean; update: boolean; dir: string; size: number; free: number | null; locale: string; version: string }
+
 interface DesktopApi {
+  /** Choices made in the installer, once, at the first start after it. */
+  firstStart: { language?: string; autoStart?: boolean } | null;
+  setup: {
+    info(): Promise<SetupInfo>;
+    pick(current: string): Promise<{ dir: string; free: number | null } | null>;
+    /** Both answer with the reason of a failure, or with nothing. */
+    install(choice: { dir: string; desktop: boolean; menu: boolean; autoStart: boolean; language: string }): Promise<string>;
+    uninstall(): Promise<string>;
+    launch(): void;
+    close(): void;
+    onProgress(callback: (part: number) => void): () => void;
+  };
   look: {
     info(): Promise<{ mouseSpeed: number; canUndo: boolean }>;
     wallpaper(jpeg: Uint8Array): Promise<boolean>;
@@ -32,4 +46,4 @@ interface DesktopApi {
 }
 
 /** Undefined when the page runs in a plain browser (npm run dev). */
-export const desktop = (): DesktopApi | undefined => (window as any).electronAPI;
+export const desktop = (): DesktopApi | undefined => (typeof window === 'undefined' ? undefined : (window as any).electronAPI);
