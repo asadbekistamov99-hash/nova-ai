@@ -62,6 +62,13 @@ const update = (next: Partial<typeof state>) => {
   listeners.forEach((l) => l());
 };
 
+// The notch window shows the history that the main window records.
+if (typeof window !== 'undefined') window.addEventListener('storage', (e) => {
+  if (e.key !== KEY) return;
+  state = read();
+  listeners.forEach((l) => l());
+});
+
 export const useClips = () =>
   useSyncExternalStore((l) => {
     listeners.add(l);

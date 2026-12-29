@@ -10,6 +10,8 @@ interface DesktopApi {
   onGlobalShortcut(cb: (name: string) => void): () => void;
   onScreenshot(cb: (image: string) => void): () => void;
   onPrivateMode(cb: (on: boolean) => void): () => void;
+  onRunCommand(cb: (text: string) => void): () => void;
+  onFileForModule(cb: (file: any) => void): () => void;
   onClipboardText(cb: (text: string) => void): () => void;
 }
 

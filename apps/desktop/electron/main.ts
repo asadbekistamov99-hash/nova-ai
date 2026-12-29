@@ -5,6 +5,7 @@ import { execFile } from 'child_process';
 import path from 'path';
 import fs from 'fs';
 import WordExtractor from 'word-extractor';
+import { applyNotchSettings, hideNotchForCapture, setUpNotch } from './notch';
 import { disposeOcr, recognise } from './ocr';
 
 let mainWindow: BrowserWindow | null = null;
@@ -13,7 +14,7 @@ let isQuitting = false;
 
 type Lang = 'uz' | 'en' | 'ru';
 /** Kept in step with the renderer, which owns and stores the settings. */
-const shell = { language: 'en' as Lang, privacyMode: false, autoStart: false, clipboardHistory: false };
+const shell = { language: 'en' as Lang, privacyMode: false, autoStart: false, clipboardHistory: false, notchEnabled: false, notchHideFullscreen: true };
 
 const TRAY_LABELS: Record<Lang, Record<string, string>> = {
   uz: { open: 'NOVA AI\'ni ochish', voice: 'Ovozli kiritish', screenshot: 'Skrinshot', clipboard: 'Xotira buferi', privacy: 'Maxfiy rejim', settings: 'Sozlamalar', exit: 'Chiqish' },
@@ -37,10 +38,8 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** Takes the screen under the cursor with this app's own window out of the way. */
 const captureScreen = async (): Promise<string> => {
   const visible = !!mainWindow?.isVisible() && !mainWindow.isMinimized();
-  if (visible) {
-    mainWindow!.hide();
-    await wait(300); // the desktop needs a moment to repaint
-  }
+  if (visible) mainWindow!.hide();
+  if (hideNotchForCapture(true) || visible) await wait(300); // the desktop needs a moment to repaint
   try {
     const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
     const sources = await desktopCapturer.getSources({
@@ -54,6 +53,7 @@ const captureScreen = async (): Promise<string> => {
     if (!source || source.thumbnail.isEmpty()) throw new Error('capture-failed');
     return source.thumbnail.toDataURL();
   } finally {
+    hideNotchForCapture(false);
     if (visible) showWindow();
   }
 };
@@ -131,6 +131,14 @@ function createTray() {
   tray.on('double-click', showWindow);
 }
 
+/** Both windows show the same page; the notch is told apart by its query. */
+const loadPage = (window: BrowserWindow, notch = false) => {
+  const file = path.resolve(__dirname, '../dist/index.html');
+  const query: Record<string, string> = notch ? { notch: '1' } : {};
+  if (!process.env.VITE_DEV_SERVER_URL && fs.existsSync(file)) window.loadFile(file, { query });
+  else window.loadURL(`${process.env.VITE_DEV_SERVER_URL ?? 'http://localhost:5173'}${notch ? '?notch=1' : ''}`);
+};
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1240,
@@ -149,15 +157,7 @@ function createWindow() {
     },
   });
 
-  const prodIndex = path.resolve(__dirname, '../dist/index.html');
-
-  if (process.env.VITE_DEV_SERVER_URL) {
-    mainWindow.loadURL(process.env.VITE_DEV_SERVER_URL);
-  } else if (fs.existsSync(prodIndex)) {
-    mainWindow.loadFile(prodIndex);
-  } else {
-    mainWindow.loadURL('http://localhost:5173');
-  }
+  loadPage(mainWindow);
 
   mainWindow.once('ready-to-show', () => {
     if (!process.argv.includes('--hidden')) mainWindow?.show();
@@ -231,6 +231,7 @@ ipcMain.on('sync-settings', (_event, next: Partial<typeof shell>) => {
   const autoStartChanged = next.autoStart !== undefined && next.autoStart !== shell.autoStart;
   Object.assign(shell, next);
   updateTrayMenu();
+  applyNotchSettings();
   if (app.isPackaged && process.platform === 'win32' && (autoStartChanged || shell.autoStart)) {
     app.setLoginItemSettings({
       openAtLogin: shell.autoStart,
@@ -246,6 +247,7 @@ if (!app.requestSingleInstanceLock()) {
   app.exit(0);
 }
 app.on('second-instance', showWindow);
+app.setAppUserModelId('com.nova.ai');
 
 app.whenReady().then(() => {
   // Lets meeting notes record what the computer plays (Zoom, Meet, Teams).
@@ -257,6 +259,7 @@ app.whenReady().then(() => {
       callback({}); // refuses the request, which the page reports
     }
   });
+  setUpNotch({ load: loadPage, main: () => mainWindow, showMain: showWindow, settings: () => shell });
   createWindow();
   createTray();
 
@@ -286,6 +289,11 @@ app.whenReady().then(() => {
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
   disposeOcr();
+});
+
+// Any way of quitting has to get past the handler that hides the window instead.
+app.on('before-quit', () => {
+  isQuitting = true;
 });
 
 app.on('window-all-closed', () => {

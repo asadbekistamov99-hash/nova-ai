@@ -20,6 +20,8 @@ import { NavModule, useNavigation } from './stores/useNavigationStore';
 import { updateSettings, useSettings } from './stores/useSettingsStore';
 import { addClip, useClips } from './stores/useClipStore';
 import { useLanguage } from './stores/useLanguageStore';
+import { openFileInModule } from './services/fileForModule';
+import { runCommand } from './services/runCommand';
 import { desktop } from './services/desktop';
 
 export const App: React.FC = () => {
@@ -41,6 +43,15 @@ export const App: React.FC = () => {
       api.onScreenshot(showScreenshot),
       api.onPrivateMode((privacyMode) => updateSettings({ privacyMode })),
       api.onClipboardText(addClip),
+      api.onFileForModule(openFileInModule),
+      api.onRunCommand(async (text) => {
+        if (text === '@settings') navigateTo('settings');
+        else if (text === '@screenshot') {
+          const image = await api.captureScreen().catch(() => null);
+          if (image) showScreenshot(image);
+          navigateTo('screenshot_ai');
+        } else runCommand(text);
+      }),
     ];
     return () => off.forEach((f) => f());
   }, [navigateTo]);
@@ -48,8 +59,9 @@ export const App: React.FC = () => {
   useEffect(() => {
     desktop()?.syncSettings({
       language, clipboardHistory, privacyMode: settings.privacyMode, autoStart: settings.autoStart,
+      notchEnabled: settings.notchEnabled, notchHideFullscreen: settings.notchHideFullscreen,
     });
-  }, [language, clipboardHistory, settings.privacyMode, settings.autoStart]);
+  }, [language, clipboardHistory, settings.privacyMode, settings.autoStart, settings.notchEnabled, settings.notchHideFullscreen]);
 
   const renderActiveContent = () => {
     switch (activeModule) {

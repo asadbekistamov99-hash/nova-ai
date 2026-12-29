@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron';
+import { contextBridge, ipcRenderer, webUtils } from 'electron';
 
 const on = <T,>(channel: string) => (callback: (value: T) => void): (() => void) => {
   const listener = (_event: unknown, value: T) => callback(value);
@@ -22,4 +22,30 @@ contextBridge.exposeInMainWorld('electronAPI', {
   onScreenshot: on<string>('screenshot-taken'),
   onPrivateMode: on<boolean>('toggle-private-mode'),
   onClipboardText: on<string>('clipboard-text'),
+  onRunCommand: on<string>('run-command'),
+  onFileForModule: on<unknown>('file-for-module'),
+  notch: {
+    start: () => ipcRenderer.invoke('notch-start'),
+    resize: (size: unknown) => ipcRenderer.send('notch-size', size),
+    command: (c: unknown) => ipcRenderer.send('notch-command', c),
+    load: () => ipcRenderer.invoke('notch-load'),
+    copy: (text: string) => ipcRenderer.send('notch-copy', text),
+    awake: (on: boolean) => ipcRenderer.invoke('notch-awake', on),
+    lock: () => ipcRenderer.send('notch-lock'),
+    alert: (title: string, body: string) => ipcRenderer.send('notch-alert', title, body),
+    addFiles: (files: File[]) => ipcRenderer.send('shelf-add', files.map((f) => webUtils.getPathForFile(f)).filter(Boolean)),
+    removeFile: (path: string | null) => ipcRenderer.send('shelf-remove', path),
+    openFile: (path: string) => ipcRenderer.send('shelf-open', path),
+    dragFile: (path: string) => ipcRenderer.send('shelf-drag', path),
+    sendFile: (path: string, module: string) => ipcRenderer.invoke('shelf-send', path, module),
+    runInMain: (text: string) => ipcRenderer.send('main-command', text),
+    phone: (on: boolean) => ipcRenderer.invoke('phone-share', on),
+    onState: on<unknown>('notch-state'),
+    onArt: on<string | null>('notch-art'),
+    onShelf: on<unknown>('notch-shelf'),
+    onLeft: on<void>('notch-left'),
+    onToggle: on<void>('notch-toggle'),
+    onFlash: on<string>('notch-flash'),
+    onPhoneClosed: on<void>('phone-closed'),
+  },
 });

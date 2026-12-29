@@ -24,7 +24,7 @@ type Page = OcrWord[][] | string;
 const render = (pages: Page[], table: boolean) =>
   pages.map((p) => (typeof p === 'string' ? p : wordsToText(p, table))).filter(Boolean).join('\n\n');
 
-const recognise = async (files: File[]) => {
+export const recogniseFiles = async (files: File[]) => {
   if (!files.length || readKept('ocr.busy', false)) return;
   putKept('ocr.busy', true);
   putKept('ocr.error', '');
@@ -68,7 +68,7 @@ export const OcrView: React.FC = () => {
       const files = Array.from(e.clipboardData?.files ?? []).filter((f) => f.type.startsWith('image/'));
       if (files.length) {
         e.preventDefault();
-        recognise(files);
+        recogniseFiles(files);
       }
     };
     window.addEventListener('paste', onPaste);
@@ -93,7 +93,7 @@ export const OcrView: React.FC = () => {
       </div>
       <label
         onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => { e.preventDefault(); recognise(Array.from(e.dataTransfer.files)); }}
+        onDrop={(e) => { e.preventDefault(); recogniseFiles(Array.from(e.dataTransfer.files)); }}
         className="p-3 rounded-xl border-2 border-dashed border-nova-border hover:border-nova-cyan/80 bg-[#060e22]/50 flex items-center gap-3 cursor-pointer"
       >
         {busy ? <Loader2 className="w-6 h-6 text-nova-cyan animate-spin" /> : <Upload className="w-6 h-6 text-nova-cyan" />}
@@ -102,7 +102,7 @@ export const OcrView: React.FC = () => {
           <span className="block text-[10px] text-slate-400">{tr('aiTools.ocr.hint')}</span>
         </span>
         {preview && <img src={preview} alt="" className="h-12 rounded bg-white" />}
-        <input type="file" multiple accept="image/*,.pdf" disabled={busy} className="hidden" data-testid="ocr-file" onChange={(e) => { recognise(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
+        <input type="file" multiple accept="image/*,.pdf" disabled={busy} className="hidden" data-testid="ocr-file" onChange={(e) => { recogniseFiles(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
       </label>
       {error && <p role="alert" className="text-xs text-red-300">{error}</p>}
       <div className="flex flex-wrap items-center gap-1.5">

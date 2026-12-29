@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Settings as SettingsIcon, Shield, Cpu, Mic, Globe, Keyboard, Info, Check } from 'lucide-react';
+import { Settings as SettingsIcon, Shield, Cpu, Mic, Globe, Keyboard, Info, Check, PanelTop } from 'lucide-react';
 import { useLanguage } from '../stores/useLanguageStore';
-import { useSettings } from '../stores/useSettingsStore';
+import { NOTCH_THEMES, useSettings } from '../stores/useSettingsStore';
 
 export const Settings: React.FC = () => {
   const { t } = useLanguage();
   const { settings, updateSettings } = useSettings();
-  const [activeTab, setActiveTab] = useState<'general' | 'models' | 'shortcuts' | 'privacy' | 'about'>('general');
+  const [activeTab, setActiveTab] = useState<'general' | 'notch' | 'models' | 'shortcuts' | 'privacy' | 'about'>('general');
   const [savedNotice, setSavedNotice] = useState(false);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -42,6 +42,7 @@ export const Settings: React.FC = () => {
       <div className="my-3 flex items-center gap-2 border-b border-nova-border/30 pb-2">
         {[
           { id: 'general', label: t('settings.tabs.general'), icon: SettingsIcon },
+          { id: 'notch', label: t('settings.tabs.notch'), icon: PanelTop },
           { id: 'models', label: t('settings.tabs.models'), icon: Cpu },
           { id: 'shortcuts', label: t('settings.tabs.shortcuts'), icon: Keyboard },
           { id: 'privacy', label: t('settings.tabs.privacy'), icon: Shield },
@@ -88,6 +89,28 @@ export const Settings: React.FC = () => {
               <span className="text-xs text-slate-400 block mb-2">
                 {t('settings.trayHint')}
               </span>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'notch' && (
+          <div className="space-y-4">
+            {([['notchEnabled', 'enabled'], ['notchAutoHide', 'autoHide'], ['notchHideFullscreen', 'hideFullscreen']] as const).map(([key, name]) => (
+              <label key={key} className="flex items-start gap-3">
+                <input type="checkbox" data-testid={key} checked={settings[key]} disabled={key !== 'notchEnabled' && !settings.notchEnabled} onChange={(e) => updateSettings({ [key]: e.target.checked })} className="accent-nova-cyan mt-0.5" />
+                <span>
+                  <span className="block text-xs font-semibold text-slate-200">{t(`notch.set.${name}`)}</span>
+                  <span className="block text-xs text-slate-400">{t(`notch.set.${name}Hint`)}</span>
+                </span>
+              </label>
+            ))}
+            <div>
+              <span className="text-xs font-semibold text-slate-200 block mb-1.5">{t('notch.set.theme')}</span>
+              <div className="flex flex-wrap gap-2">
+                {NOTCH_THEMES.map((id) => (
+                  <button key={id} type="button" aria-pressed={settings.notchTheme === id} onClick={() => updateSettings({ notchTheme: id })} className={`px-3 py-1.5 text-xs rounded-lg border ${settings.notchTheme === id ? 'bg-nova-cyan text-slate-950 font-bold border-nova-cyan' : 'text-slate-300 border-nova-border'}`}>{t(`notch.themes.${id}`)}</button>
+                ))}
+              </div>
             </div>
           </div>
         )}
@@ -154,6 +177,8 @@ export const Settings: React.FC = () => {
               { label: t('modules.screenshot_ai'), key: 'Ctrl + Shift + S' },
               { label: t('modules.clipboard'), key: 'Ctrl + Alt + V' },
               { label: t('modules.voice_typing'), key: 'Ctrl + Alt + M' },
+              { label: t('notch.set.open'), key: 'Ctrl + Alt + N' },
+              { label: t('notch.set.mic'), key: 'Ctrl + Alt + X' },
             ].map((sc) => (
               <div key={sc.label} className="flex items-center justify-between p-2.5 rounded-xl bg-[#050c20] border border-nova-border/50">
                 <span className="text-xs text-slate-200">{sc.label}</span>

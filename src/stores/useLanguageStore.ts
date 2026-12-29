@@ -25,6 +25,13 @@ export const setLanguage = (lang: Language) => {
   }
 };
 
+// Follows a change made in the other window.
+if (typeof window !== 'undefined') window.addEventListener('storage', (e) => {
+  if (e.key !== 'nova_language' || !(e.newValue! in translations)) return;
+  currentLanguage = e.newValue as Language;
+  listeners.forEach((listener) => listener(currentLanguage));
+});
+
 // Safe nested key lookup with placeholder interpolation
 export const t = (path: string, params?: Record<string, string>): string => {
   const keys = path.split('.');
