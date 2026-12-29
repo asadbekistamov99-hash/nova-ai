@@ -183,12 +183,10 @@ namespace Nova {
     public static bool Wallpaper(string file) { return SystemParametersInfo(20, 0, file, 3); }
     public static int MouseSpeed() { int v; return SystemParametersRead(112, 0, out v, 0) ? v : 0; }
     public static void SetMouseSpeed(int v) { SystemParametersValue(113, 0, (IntPtr)v, 3); }
-    /// Arrow and hand, for this session only: Windows' own pointers are not overwritten.
-    public static void Cursor(string file) {
-      foreach (uint id in new uint[] { 32512, 32649 }) {
-        IntPtr c = LoadImage(IntPtr.Zero, file, 2, 0, 0, 0x10);
-        if (c != IntPtr.Zero) SetSystemCursor(c, id); // Windows owns the handle from here on
-      }
+    /// For this session only: Windows' own pointers are not overwritten. Takes .cur and .ani.
+    public static void Cursor(uint id, string file, int size) {
+      IntPtr c = LoadImage(IntPtr.Zero, file, 2, size, size, 0x10);
+      if (c != IntPtr.Zero) SetSystemCursor(c, id); // Windows owns the handle from here on
     }
     public static void ResetCursor() { SystemParametersValue(87, 0, IntPtr.Zero, 0); }
     /// Belongs to the desktop: under every window, and still there after Win+D.
@@ -313,8 +311,8 @@ function Invoke-Command2($c) {
     'speed' { [Nova.Shell]::SetMouseSpeed([int]$c.v) }
     'cursor' {
       [Nova.Shell]::ResetCursor()
-      $script:cursor = [bool]$c.path
-      if ($c.path) { [Nova.Shell]::Cursor($c.path) }
+      $script:cursor = [bool]$c.files
+      if ($c.files) { foreach ($f in $c.files.PSObject.Properties) { [Nova.Shell]::Cursor([uint32]$f.Name, $f.Value, [int]$c.size) } }
     }
     'wallpaper' {
       $ok = $false

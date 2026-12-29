@@ -1,5 +1,7 @@
 export interface OcrWord { text: string; x0: number; x1: number; h: number }
 
+export interface PointerPart { size: number; pixels: Uint8Array; tip?: [number, number] }
+
 interface DesktopApi {
   look: {
     info(): Promise<{ mouseSpeed: number; canUndo: boolean }>;
@@ -9,7 +11,10 @@ interface DesktopApi {
     addPicture(name: string, width: number, jpeg: Uint8Array, thumb: Uint8Array): Promise<string>;
     removePicture(id: string): Promise<void>;
     readPicture(id: string): Promise<Uint8Array | null>;
-    cursor(shape: { size: number; pixels: Uint8Array; tip?: [number, number] } | null): Promise<boolean>;
+    cursor(shape: { size: number; parts?: Record<string, PointerPart>; pack?: string } | null): Promise<boolean>;
+    pointers(): Promise<Array<{ id: string; name: string; count: number; preview: string }>>;
+    addPointers(name: string, files: Record<string, { ext: string; bytes: Uint8Array }>, preview: string): Promise<string>;
+    removePointers(id: string): Promise<void>;
     mouseSpeed(v: number): void;
   };
   platform: string;

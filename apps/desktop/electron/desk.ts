@@ -49,8 +49,21 @@ const openClock = () => {
   });
   host.load(win, 'clock');
 };
+/** Windows' numbers of the system pointers. */
+const POINTERS: Record<string, number> = {
+  arrow: 32512, ibeam: 32513, wait: 32514, cross: 32515, up: 32516, nwse: 32642, nesw: 32643, we: 32644, ns: 32645, all: 32646, no: 32648,
+  hand: 32649, appstarting: 32650, help: 32651,
+};
+/** The chosen set, kept for the next start: files by Windows' number. */
 const applyCursor = () => {
-  if (fs.existsSync(file('pointer.cur'))) cursorApplied = host.command({ c: 'cursor', path: file('pointer.cur') });
+  let chosen: { size: number; files: Record<string, string> };
+  try {
+    chosen = JSON.parse(fs.readFileSync(file('pointer.json'), 'utf8'));
+  } catch {
+    if (!fs.existsSync(file('pointer.cur'))) return; // left by 1.2 and 1.3
+    chosen = { size: 0, files: { 32512: file('pointer.cur'), 32649: file('pointer.cur') } };
+  }
+  cursorApplied = host.command({ c: 'cursor', ...chosen });
 };
 export const applyDeskSettings = () => {
   const s = host.settings();
@@ -102,6 +115,19 @@ const readGallery = (): Picture[] => {
 };
 const writeGallery = (list: Picture[]) => fs.writeFileSync(gallery('index.json'), JSON.stringify(list));
 
+// Pointer sets the person has added.
+interface PointerPart { pixels: Uint8Array; tip?: [number, number] }
+interface Pack { id: string; name: string; files: Record<string, string>; preview: string }
+const packs = (name: string) => path.join(file('pointers'), name);
+const readPacks = (): Pack[] => {
+  try {
+    return (JSON.parse(fs.readFileSync(packs('index.json'), 'utf8')) as Pack[]).filter((p) => /^\d+$/.test(p.id));
+  } catch {
+    return [];
+  }
+};
+const writePacks = (list: Pack[]) => fs.writeFileSync(packs('index.json'), JSON.stringify(list));
+
 export const setUpDesk = (h: Host) => {
   host = h;
   ipcMain.handle('look-info', () => ({ mouseSpeed, canUndo: fs.existsSync(file('previous-wallpaper.jpg')) }));
@@ -134,15 +160,48 @@ export const setUpDesk = (h: Host) => {
     return ok;
   });
   ipcMain.handle('look-wallpaper-undo', () => setWallpaper({ c: 'wallpaper', path: file('previous-wallpaper.jpg') }));
-  ipcMain.handle('look-cursor', async (_e, shape: { size: number; pixels: Uint8Array; tip?: [number, number] } | null) => {
+  ipcMain.handle('look-cursor', async (_e, shape: { size: number; parts?: Record<string, PointerPart>; pack?: string } | null) => {
     if (!shape) {
       cursorApplied = false;
       return host.command({ c: 'cursor' });
     }
-    if (!(shape.size >= 16 && shape.size <= 128) || shape.pixels.length !== shape.size ** 2 * 4) return false;
-    await fs.promises.writeFile(file('pointer.cur'), cursorFile(shape.size, shape.pixels, shape.tip));
+    if (!(shape.size >= 16 && shape.size <= 128)) return false;
+    const files: Record<string, string> = {};
+    if (shape.pack) {
+      const pack = readPacks().find((p) => p.id === shape.pack);
+      if (!pack) return false;
+      for (const [role, name] of Object.entries(pack.files)) files[POINTERS[role]] = path.join(packs(pack.id), name);
+    } else {
+      await fs.promises.mkdir(file('pointer'), { recursive: true });
+      for (const [role, p] of Object.entries(shape.parts ?? {})) {
+        if (!POINTERS[role] || p.pixels.length !== shape.size ** 2 * 4) return false;
+        files[POINTERS[role]] = path.join(file('pointer'), `${role}.cur`);
+        await fs.promises.writeFile(files[POINTERS[role]], cursorFile(shape.size, p.pixels, p.tip));
+      }
+    }
+    await fs.promises.writeFile(file('pointer.json'), JSON.stringify({ size: shape.size, files }));
     applyCursor();
     return cursorApplied;
+  });
+  ipcMain.handle('pointer-list', () => readPacks().map(({ id, name, files, preview }) => ({ id, name, preview, count: Object.keys(files).length })));
+  ipcMain.handle('pointer-add', (_e, name: string, given: Record<string, { ext: string; bytes: Uint8Array }>, preview: string) => {
+    const list = readPacks();
+    const id = String(Math.max(Date.now(), ...list.map((p) => Number(p.id) + 1)));
+    fs.mkdirSync(packs(id), { recursive: true });
+    const files: Record<string, string> = {};
+    for (const [role, f] of Object.entries(given)) {
+      if (!POINTERS[role] || !/^(cur|ani)$/.test(f.ext)) continue;
+      files[role] = `${role}.${f.ext}`;
+      fs.writeFileSync(path.join(packs(id), files[role]), f.bytes);
+    }
+    writePacks([...list, { id, name: String(name).slice(0, 60), files, preview }]);
+    return id;
+  });
+  ipcMain.handle('pointer-remove', (_e, id: string) => {
+    const list = readPacks();
+    if (!list.some((p) => p.id === id)) return;
+    writePacks(list.filter((p) => p.id !== id));
+    fs.rmSync(packs(id), { recursive: true, force: true });
   });
   ipcMain.on('look-mouse-speed', (_e, v: number) => {
     mouseSpeed = Math.min(20, Math.max(1, Math.round(v)));

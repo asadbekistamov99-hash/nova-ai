@@ -537,6 +537,15 @@
     "added": "Added",
     "badPicture": "Some pictures could not be opened",
     "badCursor": "Choose a .cur file or a PNG with a clear background",
-    "smallHint": "Smaller than the screen, so it may look soft"
+    "smallHint": "Smaller than the screen, so it may look soft",
+    "sets": {
+      "neon": "Neon",
+      "pulsar": "Pulsar",
+      "contour": "Contour",
+      "blade": "Blade"
+    },
+    "addPack": "Add a set",
+    "simple": "Simple shapes",
+    "badPack": "No pointers found. Choose a ZIP or .cur, .ani files"
   }
 }

@@ -89,12 +89,15 @@ export const importCursor = async (file: File) => {
   }
 };
 
-/** Straight RGBA pixels of a shape. */
-export const cursorPixels = async (id: string, size: number) => {
+/** Straight RGBA pixels of a picture. */
+export const picturePixels = async (url: string, size: number) => {
   const image = new Image(size, size);
-  image.src = cursorUrl(id);
+  image.src = url;
   await image.decode();
   const { c } = draw(size);
   c.drawImage(image, 0, 0, size, size);
-  return { size, pixels: new Uint8Array(c.getImageData(0, 0, size, size).data), tip: CURSORS[id] ? undefined : ownCursor()?.tip };
+  return new Uint8Array(c.getImageData(0, 0, size, size).data);
 };
+export const cursorPixels = async (id: string, size: number) => ({
+  size, pixels: await picturePixels(cursorUrl(id), size), tip: CURSORS[id] ? undefined : ownCursor()?.tip,
+});

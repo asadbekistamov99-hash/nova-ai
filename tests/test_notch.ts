@@ -4,6 +4,7 @@ import os from 'os';
 import path from 'path';
 import { cursorFile } from '../apps/desktop/electron/cursorFile';
 import { localAddress, safeName, sharePhone } from '../apps/desktop/electron/phone';
+import { firstFrame, matchPack, readPack } from '../src/look/pointerSets';
 import { clock, parseTask, secondsLeft } from '../src/notch/focus';
 
 let bad = 0;
@@ -31,6 +32,17 @@ const cur = cursorFile(33, dot);
 ok('cursor file', cur.readUInt16LE(2) === 2 && cur[6] === 33 && cur.readUInt32LE(14) === cur.length - 22 && cur.length === 22 + 40 + 33 * 33 * 4 + 8 * 33
   && [...cur.subarray(62 + 32 * 33 * 4, 62 + 32 * 33 * 4 + 4)].join() === '1,128,255,200', cur.length);
 if (process.env.CUR) fs.writeFileSync(process.env.CUR, cur);
+const pack = matchPack(['Normal.cur', 'Help.cur', 'Working.ani', 'Busy.ani', 'Precision.cur', 'Text.cur', 'Handwriting.cur', 'Unavailable.cur', 'Vertical.cur', 'Horizontal.cur', 'Diagonal1.cur', 'Diagonal2.cur', 'Move.cur', 'Alternate.cur', 'Link.cur', 'Pin.cur', 'Person.cur']);
+ok('pack by names', Object.keys(pack).length === 14 && pack.arrow === 'Normal.cur' && pack.hand === 'Link.cur' && pack.nesw === 'Diagonal2.cur' && pack.up === 'Alternate.cur', JSON.stringify(pack));
+const inf = `[Scheme.Reg]\r\nHKCU,"Control Panel\\Cursors\\Schemes","%SCHEME_NAME%",,"%10%\\%CUR_DIR%\\%pointer%,%10%\\%CUR_DIR%\\%help%,%10%\\%CUR_DIR%\\%work%"\r\n[Strings]\r\nCUR_DIR = "Cursors\\X"\r\npointer = "01.cur"\r\nhelp = "02.cur"\r\nwork = "03.ani"\r\n`;
+const byInf = matchPack(['x/01.cur', 'x/02.cur', 'x/03.ani'], inf);
+ok('pack by its installer', byInf.arrow === 'x/01.cur' && byInf.help === 'x/02.cur' && byInf.appstarting === 'x/03.ani', JSON.stringify(byInf));
+const chunk = (id: string, body: Uint8Array) => { const h = Buffer.alloc(8); h.write(id, 0, 'latin1'); h.writeUInt32LE(body.length, 4); return Buffer.concat([h, body, Buffer.alloc(body.length % 2)]); };
+const ani = new Uint8Array(chunk('RIFF', Buffer.concat([Buffer.from('ACON'), chunk('anih', Buffer.alloc(36)), chunk('LIST', Buffer.concat([Buffer.from('fram'), chunk('icon', cur), chunk('icon', cur)]))])));
+ok('first frame of .ani', Buffer.compare(Buffer.from(firstFrame(ani)!), cur) === 0);
+const read = readPack([{ name: 'big/Normal.cur', bytes: cur }, { name: 'big/Busy.ani', bytes: ani }, { name: 'small/Normal.cur', bytes: cur }, { name: 'big/Text.cur', bytes: new Uint8Array([1, 2, 3, 4]) }]);
+ok('fullest folder, false files left out', Object.keys(read).sort().join() === 'arrow,wait' && read.wait!.ext === 'ani', Object.keys(read));
+if (process.env.CUR) fs.writeFileSync(`${process.env.CUR}.ani`, ani);
 const net = (address: string, internal = false) => [{ address, internal, family: 'IPv4' }] as any;
 ok('address', localAddress({ 'vEthernet (WSL)': net('172.20.0.1'), 'Wi-Fi': net('10.0.0.4'), lo: net('127.0.0.1', true) }) === '10.0.0.4');
 ok('public address refused', localAddress({ eth: net('8.8.8.8') }) === null);

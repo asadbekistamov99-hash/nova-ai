@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, ImagePlus, MousePointer2, Undo2, X } from 'lucide-react';
+import { ChevronDown, ImagePlus, Undo2, X } from 'lucide-react';
 import { desktop } from '../services/desktop';
 import { useKept } from '../services/useAiTask';
 import { useLanguage } from '../stores/useLanguageStore';
 import { CLOCK_PLACES, CLOCK_STYLES, SettingsState, updateSettings, useSettings } from '../stores/useSettingsStore';
-import { cursorPixels, CURSORS, cursorUrl, importCursor, ownCursor } from './cursors';
 import { ClockFace } from './DesktopClock';
+import { PointerPicker } from './PointerPicker';
 import { drawWallpaper, ownPicture, toJpeg, WALLPAPERS, wallpaperSize } from './wallpapers';
 
 const thumbs = new Map<string, string>();
@@ -13,7 +13,6 @@ const thumb = (id: string) => {
   if (!thumbs.has(id)) thumbs.set(id, drawWallpaper(id, 384, 216).toDataURL('image/jpeg', 0.85));
   return thumbs.get(id)!;
 };
-const SIZES = [32, 48, 64];
 type Section = 'wallpaper' | 'clock' | 'mouse';
 
 const chip = (on: boolean) => `px-3 py-1.5 text-xs rounded-lg border transition-colors ${on ? 'bg-cyan-300 text-slate-950 font-bold border-cyan-300' : 'text-slate-200 border-white/20 hover:border-cyan-300/70'}`;
@@ -26,17 +25,12 @@ export const Personalize: React.FC<{ compact?: boolean; /** The notch closes whi
   const [busy, setBusy] = useState('');
   const [note, setNote] = useState('');
   const [canUndo, setCanUndo] = useState(false);
-  const [speed, setSpeed] = useState(0);
   const [own, setOwn] = useState<Array<{ id: string; name: string; width: number; thumb: string }>>([]);
   const [drawn, setDrawn] = useState<boolean | null>(null);
   const input = useRef<HTMLInputElement>(null);
-  const cursorInput = useRef<HTMLInputElement>(null);
   const api = desktop()?.look;
   useEffect(() => {
-    api?.info().then((i) => {
-      setCanUndo(i.canUndo);
-      setSpeed(i.mouseSpeed);
-    });
+    api?.info().then((i) => setCanUndo(i.canUndo));
     api?.gallery().then(setOwn);
   }, []);
 
@@ -76,22 +70,7 @@ export const Personalize: React.FC<{ compact?: boolean; /** The notch closes whi
     await api?.removePicture(id);
     setOwn((await api?.gallery()) ?? []);
   };
-  const addCursor = async (file: File) => {
-    try {
-      await importCursor(file);
-    } catch {
-      return setNote('badCursor');
-    }
-    await cursor('own');
-  };
   const showDrawn = drawn ?? !own.length;
-  const cursor = async (shape: string, size = settings.cursorSize) => {
-    setNote('');
-    const px = Math.min(128, Math.round(size * devicePixelRatio));
-    const ok = await api?.cursor(shape ? await cursorPixels(shape, px) : null).catch(() => false);
-    if (ok) updateSettings({ cursorShape: shape, cursorSize: size });
-    else setNote('failed');
-  };
   const set = (p: Partial<SettingsState>) => updateSettings(p);
 
   return (
@@ -148,29 +127,7 @@ export const Personalize: React.FC<{ compact?: boolean; /** The notch closes whi
         </div>
       )}
 
-      {section === 'mouse' && (
-        <div className="flex-1 min-h-0 overflow-y-auto space-y-3">
-          <div className="flex flex-wrap gap-2">
-            {['', ...(ownCursor() ? ['own'] : []), ...Object.keys(CURSORS)].map((id) => (
-              <button key={id} type="button" data-testid={`cursor-${id || 'normal'}`} aria-pressed={settings.cursorShape === id} onClick={() => cursor(id)}
-                className={`w-[68px] h-[72px] rounded-xl border flex flex-col items-center justify-center gap-1.5 text-[10px] text-slate-200 ${settings.cursorShape === id ? 'border-cyan-300 bg-cyan-300/15' : 'border-white/15 hover:border-white/50'}`}>
-                {id ? <img src={cursorUrl(id)} alt="" className="w-8 h-8" /> : <MousePointer2 className="w-7 h-7" />}{t(`look.cursors.${id || 'normal'}`)}
-              </button>
-            ))}
-            <button type="button" onClick={() => (onOpenApp ? onOpenApp() : cursorInput.current?.click())} className="w-[68px] h-[72px] rounded-xl border border-dashed border-white/30 hover:border-cyan-300 flex flex-col items-center justify-center gap-1.5 text-[10px] text-slate-200"><ImagePlus className="w-6 h-6" />{t('look.ownCursor')}</button>
-            <input ref={cursorInput} type="file" accept=".cur,image/png,image/webp,image/svg+xml" hidden data-testid="own-cursor" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) addCursor(f); }} />
-          </div>
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-slate-300">{t('look.size')}</span>
-            {SIZES.map((s, i) => <button key={s} type="button" disabled={!settings.cursorShape} aria-pressed={settings.cursorSize === s} onClick={() => cursor(settings.cursorShape, s)} className={`${chip(settings.cursorSize === s)} disabled:opacity-40`}>{['S', 'M', 'L'][i]}</button>)}
-            <label className="flex items-center gap-2 ml-3 text-slate-300">{t('look.speed')}
-              <input type="range" min={1} max={20} disabled={!speed} value={speed || 10} data-testid="mouse-speed" onChange={(e) => { const v = Number(e.target.value); setSpeed(v); api?.mouseSpeed(v); }}
-                className="w-36 accent-cyan-300" style={{ '--v': `${(((speed || 10) - 1) / 19) * 100}%` } as React.CSSProperties} />
-            </label>
-          </div>
-          <p className="text-[11px] text-slate-400">{t('look.mouseHint')}</p>
-        </div>
-      )}
+      {section === 'mouse' && <PointerPicker onNote={setNote} onOpenApp={onOpenApp} />}
     </div>
   );
 };

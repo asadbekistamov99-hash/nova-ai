@@ -537,6 +537,15 @@
     "added": "Qo'shildi",
     "badPicture": "Ba'zi rasmlar ochilmadi",
     "badCursor": ".cur fayl yoki foni shaffof PNG tanlang",
-    "smallHint": "Rasm ekrandan kichik, xiraroq ko'rinishi mumkin"
+    "smallHint": "Rasm ekrandan kichik, xiraroq ko'rinishi mumkin",
+    "sets": {
+      "neon": "Neon",
+      "pulsar": "Pulsar",
+      "contour": "Kontur",
+      "blade": "Shamshir"
+    },
+    "addPack": "To'plam qo'shish",
+    "simple": "Oddiy shakllar",
+    "badPack": "Kursor topilmadi. ZIP yoki .cur, .ani fayllarni tanlang"
   }
 }

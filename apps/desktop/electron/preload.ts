@@ -33,6 +33,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
     readPicture: (id: string) => ipcRenderer.invoke('gallery-read', id),
     restoreWallpaper: () => ipcRenderer.invoke('look-wallpaper-undo'),
     cursor: (shape: unknown) => ipcRenderer.invoke('look-cursor', shape),
+    pointers: () => ipcRenderer.invoke('pointer-list'),
+    addPointers: (name: string, files: unknown, preview: string) => ipcRenderer.invoke('pointer-add', name, files, preview),
+    removePointers: (id: string) => ipcRenderer.invoke('pointer-remove', id),
     mouseSpeed: (v: number) => ipcRenderer.send('look-mouse-speed', v),
   },
   notch: {
