@@ -66,34 +66,38 @@ const readQsz = (bytes: Uint8Array): SourceDoc => {
 
 const startsWith = (b: Uint8Array, sig: number[]) => sig.every((v, i) => b[i] === v);
 
-/** Error messages are codes with a translation under test.errors.* */
-export const importFile = async (file: File): Promise<ImportResult> => {
+/** Reads a file into lines. Trusts the content over the extension: many ".doc" files are really .docx. */
+export const loadSource = async (file: File): Promise<SourceDoc> => {
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const title = file.name.replace(/\.[^.]+$/, '');
   const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
   const isZip = startsWith(bytes, [0x50, 0x4b]);
+  if (startsWith(bytes, [0x25, 0x50, 0x44, 0x46])) return readPdf(bytes);
+  if (isZip && ext === 'qsz') return readQsz(bytes);
+  if (isZip) return readDocx(bytes);
+  if (startsWith(bytes, [0xd0, 0xcf, 0x11, 0xe0])) {
+    const api = (window as any).electronAPI;
+    if (!api?.readDoc) throw new Error('doc-desktop-only');
+    return textToDoc(await api.readDoc(bytes));
+  }
+  if (['txt', 'qst'].includes(ext) && !startsWith(bytes, [0x7b, 0x5c, 0x72, 0x74, 0x66])) {
+    return textToDoc(decodeText(bytes));
+  }
+  throw new Error('unsupported');
+};
+
+/** Error messages are codes with a translation under test.errors.* */
+export const importFile = async (file: File): Promise<ImportResult> => {
+  const title = file.name.replace(/\.[^.]+$/, '');
   let questions: Question[];
   let skippedImages = 0;
-
-  if (ext === 'json') {
+  if (/\.json$/i.test(file.name)) {
     try {
-      questions = readJson(decodeText(bytes));
+      questions = readJson(decodeText(new Uint8Array(await file.arrayBuffer())));
     } catch {
       throw new Error('no-questions');
     }
   } else {
-    let doc: SourceDoc;
-    // Trust the content over the extension: many ".doc" files are really .docx.
-    if (startsWith(bytes, [0x25, 0x50, 0x44, 0x46])) doc = await readPdf(bytes);
-    else if (isZip && ext === 'qsz') doc = readQsz(bytes);
-    else if (isZip) doc = readDocx(bytes);
-    else if (startsWith(bytes, [0xd0, 0xcf, 0x11, 0xe0])) {
-      const api = (window as any).electronAPI;
-      if (!api?.readDoc) throw new Error('doc-desktop-only');
-      doc = textToDoc(await api.readDoc(bytes));
-    } else if (['txt', 'qst'].includes(ext) && !startsWith(bytes, [0x7b, 0x5c, 0x72, 0x74, 0x66])) {
-      doc = textToDoc(decodeText(bytes));
-    } else throw new Error('unsupported');
+    const doc = await loadSource(file);
     questions = parseDoc(doc);
     skippedImages = doc.skippedImages ?? 0;
   }

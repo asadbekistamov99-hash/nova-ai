@@ -4,7 +4,8 @@ import { useLanguage } from '../../stores/useLanguageStore';
 import { useRobot } from '../../stores/useRobotStore';
 import { useNavigation } from '../../stores/useNavigationStore';
 import { useSettings } from '../../stores/useSettingsStore';
-import { AIError, listModels, ProviderAccess, ProviderType, sendChat } from '../../services/aiProviders';
+import { explainError, getAccess, pickModel, saveModel } from '../../services/aiAccess';
+import { listModels, ProviderType, sendChat } from '../../services/aiProviders';
 
 interface Message {
   id: string;
@@ -14,14 +15,6 @@ interface Message {
   error?: boolean;
 }
 
-const MODEL_KEY = 'nova_chat_models';
-const savedModels = (): Partial<Record<ProviderType, string>> => {
-  try {
-    return JSON.parse(localStorage.getItem(MODEL_KEY) ?? '{}');
-  } catch {
-    return {};
-  }
-};
 const now = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 export const AskAiView: React.FC = () => {
@@ -39,18 +32,8 @@ export const AskAiView: React.FC = () => {
   const abortRef = useRef<AbortController | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
-  // Private mode promises that nothing leaves the computer.
-  const provider: ProviderType = settings.privacyMode ? 'ollama' : settings.activeProvider;
-  const access: ProviderAccess = {
-    type: provider,
-    apiKey: provider === 'ollama' ? '' : settings[`${provider}_api_key`].trim(),
-    ollamaUrl: settings.localOllamaUrl,
-  };
-
-  const explain = (e: unknown): string => {
-    const err = e instanceof AIError ? e : new AIError('other', String((e as Error)?.message ?? e));
-    return t(`askAi.errors.${err.code}`) + (err.detail ? `\n${err.detail}` : '');
-  };
+  const access = getAccess(settings);
+  const provider = access.type;
 
   useEffect(() => {
     const abort = new AbortController();
@@ -59,11 +42,10 @@ export const AskAiView: React.FC = () => {
     setSetupError(null);
     listModels(access, abort.signal)
       .then((list) => {
-        const saved = savedModels()[provider];
         setModels(list);
-        setModel(saved && list.includes(saved) ? saved : list[0]);
+        setModel(pickModel(provider, list));
       })
-      .catch((e) => !abort.signal.aborted && setSetupError(explain(e)));
+      .catch((e) => !abort.signal.aborted && setSetupError(explainError(e)));
     return () => abort.abort();
   }, [provider, access.apiKey, access.ollamaUrl]);
 
@@ -72,7 +54,7 @@ export const AskAiView: React.FC = () => {
 
   const chooseModel = (name: string) => {
     setModel(name);
-    localStorage.setItem(MODEL_KEY, JSON.stringify({ ...savedModels(), [provider]: name }));
+    saveModel(provider, name);
   };
 
   const handleSend = async () => {
@@ -106,7 +88,7 @@ export const AskAiView: React.FC = () => {
         setRobotState('IDLE');
         return;
       }
-      reply(explain(e), true);
+      reply(explainError(e), true);
       triggerRobotPulse('ERROR', 2000);
     } finally {
       if (!abort.signal.aborted) setIsLoading(false);

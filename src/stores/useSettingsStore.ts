@@ -36,6 +36,8 @@ try {
 
 const listeners = new Set<(settings: SettingsState) => void>();
 
+export const getSettings = () => currentSettings;
+
 export const updateSettings = (partial: Partial<SettingsState>) => {
   currentSettings = { ...currentSettings, ...partial };
   localStorage.setItem('nova_settings', JSON.stringify(currentSettings));

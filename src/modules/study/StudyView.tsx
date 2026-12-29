@@ -1,169 +1,114 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { GraduationCap, BookOpen, Layers, HelpCircle, CheckCircle, Award } from 'lucide-react';
+import React from 'react';
+import { BookOpen, GraduationCap, HelpCircle, Layers } from 'lucide-react';
+import { AiErrorNote, chip, CopyIcon, inputStyle, RunButton } from '../../components/ai/AiParts';
+import { DocumentPicker, PickedDocument } from '../../components/ai/DocumentPicker';
+import { MAX_CHARS } from '../../services/documentText';
+import { languageName, PLAIN, quote, useAiTask, useKept } from '../../services/useAiTask';
 import { useLanguage } from '../../stores/useLanguageStore';
-import { useRobot } from '../../stores/useRobotStore';
+import { getActiveModule, useNavigation } from '../../stores/useNavigationStore';
+import { parseText } from '../test/parser';
+import { addTest, getState, load, setState, startRun } from '../test/store';
 
-const DISCIPLINES = ['Computer Science', 'Medicine', 'Biology', 'Chemistry', 'Law', 'History'];
-const DIFFICULTIES = ['Beginner', 'Intermediate', 'Advanced'];
+type Kind = 'quiz' | 'flashcards' | 'notes';
 
 export const StudyView: React.FC = () => {
-  const { t } = useLanguage();
-  const { setRobotState } = useRobot();
-  const [discipline, setDiscipline] = useState('Computer Science');
-  const [difficulty, setDifficulty] = useState('Intermediate');
-  const [activeTab, setActiveTab] = useState<'flashcards' | 'quiz' | 'notes'>('quiz');
+  const { t, language } = useLanguage();
+  const { navigateTo } = useNavigation();
+  const task = useAiTask('study');
+  const [kind, setKind] = useKept<Kind>('study.kind', 'quiz');
+  const [topic, setTopic] = useKept('study.topic', '');
+  const [level, setLevel] = useKept('study.level', 'medium');
+  const [count, setCount] = useKept('study.count', 20);
+  const [doc, setDoc] = useKept<PickedDocument | null>('study.doc', null);
+  const [notes, setNotes] = useKept('study.notes', '');
 
-  const [questions, setQuestions] = useState([
-    {
-      q: 'Which data structure provides O(1) average lookup time?',
-      options: ['Binary Search Tree', 'Hash Map', 'Linked List', 'B-Tree'],
-      correctIndex: 1,
-      selected: null as number | null,
-    },
-    {
-      q: 'What is the primary role of an Operating System Kernel?',
-      options: ['Compiling C Code', 'Hardware abstraction & resource scheduling', 'Rendering 3D GPUs', 'Managing web browser tabs'],
-      correctIndex: 1,
-      selected: null as number | null,
-    },
-  ]);
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const [saved, setSaved] = useKept('study.saved', '');
 
-  useEffect(() => {
-    return () => {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    };
-  }, []);
+  const subject = topic.trim() || doc?.name.replace(/\.[^.]+$/, '') || '';
+  const amount = Math.max(1, Math.min(100, Math.floor(count) || 1));
 
-  const handleGenerate = (type: string) => {
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    setRobotState('THINKING', `Creating ${type} for ${discipline}...`);
-    timeoutRef.current = setTimeout(() => {
-      setRobotState('SUCCESS', `${type} generated!`);
-    }, 1000);
+  const generate = async () => {
+    setSaved('');
+    const levelName = t(`test.prompt.${level}`);
+    const material = doc ? `\n\n${t('test.prompt.bodySource')}\n${quote(doc.text.slice(0, MAX_CHARS))}` : '';
+    if (kind === 'notes') {
+      const text = await task.run(
+        `Write study notes on "${subject}" in ${languageName(language)}, level: ${levelName}. ` +
+          `Cover the key ideas, definitions and examples, then list what to memorise. ${PLAIN}${material}`,
+      );
+      if (text) setNotes(text);
+      return;
+    }
+    const prompt =
+      kind === 'quiz'
+        ? t('test.prompt.body', { topic: subject, count: String(amount), options: '4', level: levelName })
+        : `Make ${amount} flashcards on "${subject}" in ${languageName(language)}, level: ${levelName}. ` +
+          'Use only this format, with no numbering, headings or comments. Each card is two lines, ' +
+          'followed by an empty line:\n\n?Term or question\n+Short answer or definition';
+    const text = await task.run(prompt + material);
+    if (!text) return;
+    const questions = parseText(text);
+    if (!questions.length) {
+      task.setError(`${t('aiTools.badQuiz')}\n${text.slice(0, 300)}`);
+      return;
+    }
+    await load();
+    const test = addTest(subject, questions);
+    // Do not pull the user out of another module or a test in progress.
+    if (getActiveModule() !== 'study_mode' || getState().screen === 'run') {
+      setSaved(test.title);
+      return;
+    }
+    setState({ activeId: test.id, screen: 'test' });
+    if (kind === 'flashcards') {
+      startRun(test, {
+        mode: 'cards', source: 'all', from: 1, to: questions.length, count: 0,
+        shuffleQuestions: false, shuffleOptions: false, minutes: 0,
+      });
+    }
+    navigateTo('test_master');
   };
 
   return (
-    <div className="flex-1 flex flex-col h-[calc(100vh-8.5rem)] px-6 py-2 overflow-y-auto">
-      <div className="flex items-center justify-between pb-3 border-b border-nova-border/50">
-        <div className="flex items-center gap-2">
-          <GraduationCap className="w-5 h-5 text-nova-cyan" />
-          <h2 className="text-base font-bold text-white tracking-wide">{t('modules.study_mode')}</h2>
-        </div>
-
-        {/* Discipline & Difficulty Selectors */}
-        <div className="flex items-center gap-2">
-          <select
-            value={discipline}
-            onChange={(e) => setDiscipline(e.target.value)}
-            className="bg-[#091530] text-xs text-white border border-nova-border rounded-lg px-2.5 py-1 focus:outline-none"
-          >
-            {DISCIPLINES.map((d) => (
-              <option key={d} value={d}>{d}</option>
-            ))}
+    <div className="flex-1 min-w-0 flex flex-col gap-3 h-[calc(100vh-8.5rem)] px-6 py-2">
+      <div className="flex items-center gap-2 pb-3 border-b border-nova-border/50">
+        <GraduationCap className="w-5 h-5 text-nova-cyan" />
+        <h2 className="text-base font-bold text-white tracking-wide">{t('modules.study_mode')}</h2>
+      </div>
+      <div className="flex gap-1.5">
+        {([['quiz', HelpCircle], ['flashcards', Layers], ['notes', BookOpen]] as Array<[Kind, typeof Layers]>).map(([k, Icon]) => (
+          <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={`${chip(kind === k)} flex items-center gap-1.5`}>
+            <Icon className="w-3.5 h-3.5" />{t(`aiTools.study.${k}`)}
+          </button>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="flex-1 min-w-56 flex flex-col gap-1 text-xs text-slate-300">{t('test.prompt.topic')}
+          <input value={topic} data-testid="study-topic" onChange={(e) => setTopic(e.target.value)} placeholder={t('aiTools.study.topicHint')} className={inputStyle} />
+        </label>
+        {kind !== 'notes' && (
+          <label className="w-28 flex flex-col gap-1 text-xs text-slate-300">{t('aiTools.study.count')}
+            <input type="number" min={1} max={100} value={count} onChange={(e) => setCount(Number(e.target.value))} className={inputStyle} />
+          </label>
+        )}
+        <label className="flex flex-col gap-1 text-xs text-slate-300">{t('test.prompt.level')}
+          <select value={level} onChange={(e) => setLevel(e.target.value)} className={inputStyle}>
+            {['easy', 'medium', 'hard'].map((l) => <option key={l} value={l}>{t(`test.prompt.${l}`)}</option>)}
           </select>
-
-          <select
-            value={difficulty}
-            onChange={(e) => setDifficulty(e.target.value)}
-            className="bg-[#091530] text-xs text-nova-cyan border border-nova-border rounded-lg px-2.5 py-1 focus:outline-none"
-          >
-            {DIFFICULTIES.map((df) => (
-              <option key={df} value={df}>{df}</option>
-            ))}
-          </select>
+        </label>
+        <RunButton busy={task.busy} disabled={!subject} onClick={generate}>{t('aiTools.study.make')}</RunButton>
+      </div>
+      <DocumentPicker value={doc} onChange={setDoc} />
+      <AiErrorNote error={task.error} />
+      {saved && <p role="status" className="text-xs text-emerald-300">{t('aiTools.study.saved', { title: saved })}</p>}
+      {kind === 'notes' ? (
+        <div className="flex-1 min-h-0 rounded-xl glass-panel p-4 bg-[#081533]/80 flex flex-col">
+          <div className="flex justify-end"><CopyIcon text={notes} /></div>
+          <div data-testid="output" className="flex-1 overflow-y-auto text-sm text-slate-200 whitespace-pre-wrap leading-relaxed select-text">{notes}</div>
         </div>
-      </div>
-
-      {/* Generator Toolbars */}
-      <div className="my-3 flex items-center justify-between">
-        <div className="flex items-center gap-1.5">
-          {[
-            { id: 'quiz', label: 'Practice Quiz', icon: HelpCircle },
-            { id: 'flashcards', label: 'Flashcards', icon: Layers },
-            { id: 'notes', label: 'Summary & Notes', icon: BookOpen },
-          ].map((item) => (
-            <button
-              key={item.id}
-              onClick={() => setActiveTab(item.id as any)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-xl border transition-all ${
-                activeTab === item.id
-                  ? 'bg-nova-cyan text-slate-950 font-bold border-nova-cyan shadow-glow-cyan-sm'
-                  : 'glass-panel text-slate-300 border-nova-border'
-              }`}
-            >
-              <item.icon className="w-3.5 h-3.5" />
-              <span>{item.label}</span>
-            </button>
-          ))}
-        </div>
-
-        <button
-          onClick={() => handleGenerate('20 Test Questions')}
-          className="text-xs px-3 py-1.5 rounded-xl bg-gradient-to-r from-nova-blue to-nova-cyan text-white font-semibold shadow-glow-pill hover:opacity-95"
-        >
-          + Generate 20 Exam Questions
-        </button>
-      </div>
-
-      {/* Main Study Arena */}
-      <div className="flex-1 rounded-xl glass-panel p-4 bg-[#081533]/80 overflow-y-auto">
-        {activeTab === 'quiz' && (
-          <div className="space-y-4">
-            {questions.map((item, qIdx) => (
-              <div key={qIdx} className="p-3.5 rounded-xl bg-[#050c20]/80 border border-nova-border/60">
-                <h4 className="text-sm font-semibold text-white mb-2.5">
-                  {qIdx + 1}. {item.q}
-                </h4>
-                <div className="grid grid-cols-2 gap-2">
-                  {item.options.map((opt, optIdx) => {
-                    const isSelected = item.selected === optIdx;
-                    const isCorrect = optIdx === item.correctIndex;
-                    return (
-                      <button
-                        key={optIdx}
-                        onClick={() => {
-                          const updated = [...questions];
-                          updated[qIdx].selected = optIdx;
-                          setQuestions(updated);
-                        }}
-                        className={`p-2 rounded-lg text-xs text-left border transition-all ${
-                          isSelected
-                            ? isCorrect
-                              ? 'bg-emerald-950 border-emerald-400 text-emerald-200 font-semibold'
-                              : 'bg-red-950 border-red-400 text-red-200'
-                            : 'bg-[#0a1738] text-slate-300 border-nova-border/40 hover:border-nova-cyan/50'
-                        }`}
-                      >
-                        {String.fromCharCode(65 + optIdx)}. {opt}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {activeTab === 'flashcards' && (
-          <div className="h-full flex flex-col items-center justify-center p-6 text-center">
-            <div className="w-80 h-44 rounded-2xl border-2 border-nova-cyan/40 bg-gradient-to-br from-[#0c1c45] to-[#06102b] shadow-glow-cyan-sm flex flex-col items-center justify-center p-6 cursor-pointer hover:border-nova-cyan transition-all">
-              <span className="text-xs text-nova-cyan uppercase tracking-wider mb-2">Term</span>
-              <h3 className="text-lg font-bold text-white mb-3">Turing Completeness</h3>
-              <span className="text-[11px] text-slate-400">Click to flip card</span>
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'notes' && (
-          <div className="text-xs text-slate-200 font-mono leading-relaxed space-y-2">
-            <h3 className="text-sm font-bold text-nova-cyan font-sans">High-Yield Lecture Summary</h3>
-            <p>1. Fundamentals of Computational Complexity (P vs NP problem formulation).</p>
-            <p>2. Memory Hierarchies: L1/L2/L3 Caches, Main Memory latency profiles.</p>
-            <p>3. Asymptotic Analysis: Big O, Big Theta, and Big Omega definitions.</p>
-          </div>
-        )}
-      </div>
+      ) : (
+        <p className="text-xs text-slate-400">{t(`aiTools.study.${kind}Hint`)}</p>
+      )}
     </div>
   );
 };

@@ -121,7 +121,7 @@ const mathText = (el: Element): string => {
   }
 };
 
-export const readDocx = (bytes: Uint8Array): SourceDoc => {
+export const readDocx = (bytes: Uint8Array, tablesAsText = false): SourceDoc => {
   const zip = unzipSync(bytes);
   const xml = (path: string): Document | null =>
     zip[path] ? new DOMParser().parseFromString(strFromU8(zip[path]), 'application/xml') : null;
@@ -246,6 +246,12 @@ export const readDocx = (bytes: Uint8Array): SourceDoc => {
             return cell;
           }),
         );
+        if (tablesAsText) {
+          rows.forEach((r) =>
+            sink.push({ text: r.map((cell) => cell.map((l) => l.text.trim()).filter(Boolean).join(' ')).join(' | ') }),
+          );
+          continue;
+        }
         const found = parseTable(
           rows.map((r) =>
             r.map((cell): Cell => ({

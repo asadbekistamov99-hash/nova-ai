@@ -12,7 +12,7 @@
     "electron:dev": "concurrently -k \"vite\" \"wait-on tcp:5173 && tsc -p tsconfig.electron.json && electron .\"",
     "electron:build": "npm run build && electron-builder",
     "start": "vite",
-    "test": "esbuild tests/test_router.ts --bundle --platform=node --outfile=dist-tests/test_router.cjs --log-level=warning && node dist-tests/test_router.cjs && esbuild tests/test_parser.ts --bundle --platform=node --outfile=dist-tests/test_parser.cjs --log-level=warning && node dist-tests/test_parser.cjs"
+    "test": "esbuild tests/test_router.ts --bundle --platform=node --outfile=dist-tests/test_router.cjs --log-level=warning && node dist-tests/test_router.cjs && esbuild tests/test_parser.ts --bundle --platform=node --outfile=dist-tests/test_parser.cjs --log-level=warning && node dist-tests/test_parser.cjs && esbuild tests/test_translit.ts --bundle --platform=node --outfile=dist-tests/test_translit.cjs --log-level=warning && node dist-tests/test_translit.cjs"
   },
   "dependencies": {
     "clsx": "^2.1.1",

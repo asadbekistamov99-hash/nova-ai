@@ -205,7 +205,8 @@
       "scanned-pdf": "PDF ichida matn yo'q (skanerlangan rasm). Matnli PDF yoki Word fayl kerak.",
       "doc-desktop-only": "Eski .doc fayllar faqat kompyuter ilovasida ochiladi.",
       "unsupported": "Bu fayl turi qo'llab-quvvatlanmaydi.",
-      "broken": "Faylni o'qib bo'lmadi. U buzilgan yoki parol bilan himoyalangan bo'lishi mumkin."
+      "broken": "Faylni o'qib bo'lmadi. U buzilgan yoki parol bilan himoyalangan bo'lishi mumkin.",
+      "no-text": "Faylda matn topilmadi."
     }
   },
   "askAi": {
@@ -224,5 +225,59 @@
     "you": "Siz",
     "greeting": "Salom! Savolingizni yozing.",
     "placeholder": "Savol yozing..."
+  },
+  "aiTools": {
+    "from": "Qaysi tildan",
+    "to": "Qaysi tilga",
+    "auto": "Tilni o'zi aniqlasin",
+    "swap": "Tillarni almashtirish",
+    "sourceText": "Asl matn",
+    "pasteClip": "Buferdan qo'yish",
+    "typeText": "Matn yozing yoki qo'ying...",
+    "result": "Natija",
+    "translate": "Tarjima qilish",
+    "rewrite": "Qayta yozish",
+    "extra": "Qo'shimcha talab (ixtiyoriy), masalan: 3 gapga qisqartir",
+    "pickFile": "Faylni tanlang yoki shu yerga tashlang",
+    "chars": "{{n}} belgi o'qildi",
+    "cut": "Fayl juda uzun: AI'ga faqat birinchi {{n}} belgi yuboriladi.",
+    "askDoc": "Hujjat bo'yicha savol yozing...",
+    "ask": "So'rash",
+    "badQuiz": "AI javobi kutilgan formatda emas. Qayta urinib ko'ring yoki boshqa model tanlang.",
+    "tones": {
+      "normal": "Oddiy",
+      "professional": "Rasmiy",
+      "academic": "Ilmiy",
+      "simple": "Sodda"
+    },
+    "styles": {
+      "grammar": "Imlo va grammatika",
+      "professional": "Professional",
+      "academic": "Ilmiy",
+      "friendly": "Samimiy",
+      "short": "Qisqaroq",
+      "detailed": "Batafsil",
+      "telegram": "Telegram post",
+      "official": "Rasmiy xat"
+    },
+    "actions": {
+      "summary": "Xulosa",
+      "explain": "Tushuntirish",
+      "notes": "Konspekt",
+      "tables": "Jadvallar",
+      "translate": "Tarjima",
+      "rename": "Fayl nomi tavsiyasi"
+    },
+    "study": {
+      "quiz": "Test",
+      "flashcards": "Kartochkalar",
+      "notes": "Konspekt",
+      "topicHint": "Masalan: Amir Temur davri. Fayl tanlansa, ixtiyoriy",
+      "count": "Soni",
+      "make": "Tuzish",
+      "quizHint": "Tayyor test Test Ustasi'ga saqlanadi va o'sha yerda ochiladi.",
+      "flashcardsHint": "Kartochkalar Test Ustasi'ga saqlanadi va darhol boshlanadi.",
+      "saved": "Test Ustasi'ga saqlandi: {{title}}"
+    }
   }
 }

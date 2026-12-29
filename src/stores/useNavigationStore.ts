@@ -18,6 +18,8 @@ export type NavModule =
 let currentModule: NavModule = 'dashboard';
 const listeners = new Set<(mod: NavModule) => void>();
 
+export const getActiveModule = () => currentModule;
+
 export const navigateTo = (mod: NavModule) => {
   currentModule = mod;
   listeners.forEach((fn) => fn(mod));

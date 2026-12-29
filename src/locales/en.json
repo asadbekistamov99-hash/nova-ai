@@ -205,7 +205,8 @@
       "scanned-pdf": "The PDF contains no text (it is a scan). A text PDF or Word file is needed.",
       "doc-desktop-only": "Old .doc files open only in the desktop app.",
       "unsupported": "This file type is not supported.",
-      "broken": "The file could not be read. It may be damaged or password-protected."
+      "broken": "The file could not be read. It may be damaged or password-protected.",
+      "no-text": "No text found in the file."
     }
   },
   "askAi": {
@@ -224,5 +225,59 @@
     "you": "You",
     "greeting": "Hello! Type your question.",
     "placeholder": "Ask anything..."
+  },
+  "aiTools": {
+    "from": "From language",
+    "to": "To language",
+    "auto": "Detect language",
+    "swap": "Swap languages",
+    "sourceText": "Source text",
+    "pasteClip": "Paste from clipboard",
+    "typeText": "Type or paste text...",
+    "result": "Result",
+    "translate": "Translate",
+    "rewrite": "Rewrite",
+    "extra": "Extra request (optional), e.g. cut it to 3 sentences",
+    "pickFile": "Choose a file or drop it here",
+    "chars": "{{n}} characters read",
+    "cut": "The file is very long: only the first {{n}} characters are sent to the AI.",
+    "askDoc": "Ask a question about the document...",
+    "ask": "Ask",
+    "badQuiz": "The AI reply was not in the expected format. Try again or choose another model.",
+    "tones": {
+      "normal": "Normal",
+      "professional": "Professional",
+      "academic": "Academic",
+      "simple": "Simple"
+    },
+    "styles": {
+      "grammar": "Grammar",
+      "professional": "Professional",
+      "academic": "Academic",
+      "friendly": "Friendly",
+      "short": "Shorter",
+      "detailed": "More detailed",
+      "telegram": "Telegram post",
+      "official": "Official letter"
+    },
+    "actions": {
+      "summary": "Summary",
+      "explain": "Explain",
+      "notes": "Notes",
+      "tables": "Tables",
+      "translate": "Translate",
+      "rename": "Suggest file name"
+    },
+    "study": {
+      "quiz": "Quiz",
+      "flashcards": "Flashcards",
+      "notes": "Notes",
+      "topicHint": "E.g. photosynthesis. Optional if a file is chosen",
+      "count": "How many",
+      "make": "Generate",
+      "quizHint": "The finished quiz is saved to Test Master and opens there.",
+      "flashcardsHint": "The cards are saved to Test Master and start right away.",
+      "saved": "Saved to Test Master: {{title}}"
+    }
   }
 }
