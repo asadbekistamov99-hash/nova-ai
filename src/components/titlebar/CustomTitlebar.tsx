@@ -29,13 +29,7 @@ export const CustomTitlebar: React.FC = () => {
     <header className="h-11 w-full bg-nova-bg-deep/90 border-b border-nova-border flex items-center justify-between px-4 select-none app-drag z-50">
       {/* Left: Brand Identity */}
       <div className="flex items-center gap-3 app-no-drag">
-        {/* Glowing concentric ring icon matching mockup */}
-        <div className="relative flex items-center justify-center w-7 h-7">
-          <div className="absolute inset-0 rounded-full border-2 border-nova-cyan/40 animate-ping opacity-25"></div>
-          <div className="w-6 h-6 rounded-full border-2 border-nova-cyan flex items-center justify-center shadow-glow-cyan-sm">
-            <div className="w-2.5 h-2.5 rounded-full bg-nova-cyan"></div>
-          </div>
-        </div>
+        <img src="./icon.png" alt="" className="w-7 h-7" draggable={false} />
 
         <div className="flex flex-col">
           <div className="flex items-center gap-2">

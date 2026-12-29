@@ -208,7 +208,7 @@ export const Notch: React.FC = () => {
                     {art ? <img src={`data:;base64,${art}`} alt="" className="w-5 h-5 rounded-md object-cover" /> : <Music className="w-4 h-4 n-accent" />}
                     <span className="truncate font-medium">{media.title}</span>
                   </>
-                ) : timer ? <TimerIcon className="w-4 h-4 n-accent" /> : <span className="w-3 h-3 rounded-full border-2" style={{ borderColor: 'var(--n-accent)' }} />}
+                ) : timer ? <TimerIcon className="w-4 h-4 n-accent" /> : <img src="./icon.png" alt="" className="w-4 h-4" />}
                 {pc?.mic === 1 && <MicOff className="w-3.5 h-3.5 text-red-400" />}
               </span>
               <span className="flex items-center gap-2 tabular-nums">
