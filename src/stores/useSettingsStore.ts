@@ -10,7 +10,7 @@ export const CLOCK_PLACES = ['tl', 'tc', 'tr', 'ml', 'mc', 'mr', 'bl', 'bc', 'br
 
 export interface SettingsState {
   privacyMode: boolean;
-  activeProvider: 'openai' | 'gemini' | 'claude' | 'ollama';
+  activeProvider: 'openai' | 'gemini' | 'claude' | 'experiential' | 'ollama';
   globalShortcut: string;
   autoStart: boolean;
   notchEnabled: boolean;
@@ -30,6 +30,7 @@ export interface SettingsState {
   gemini_api_key: string;
   openai_api_key: string;
   claude_api_key: string;
+  experiential_api_key: string;
 }
 
 const DEFAULT_SETTINGS: SettingsState = {
@@ -52,6 +53,7 @@ const DEFAULT_SETTINGS: SettingsState = {
   gemini_api_key: '',
   openai_api_key: '',
   claude_api_key: '',
+  experiential_api_key: '',
 };
 
 let currentSettings: SettingsState = { ...DEFAULT_SETTINGS };

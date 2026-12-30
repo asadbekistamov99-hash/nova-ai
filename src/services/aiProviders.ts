@@ -1,6 +1,6 @@
-/** Direct API access to Gemini, OpenAI, Claude and a local Ollama server. */
+/** Direct API access to Gemini, OpenAI, Claude, the Experiential Labs gateway and a local Ollama server. */
 
-export type ProviderType = 'gemini' | 'openai' | 'claude' | 'ollama';
+export type ProviderType = 'gemini' | 'openai' | 'claude' | 'experiential' | 'ollama';
 
 export interface AIMessage {
   role: 'user' | 'assistant';
@@ -21,7 +21,7 @@ export interface ProviderAccess {
   ollamaUrl: string;
 }
 
-export type AIErrorCode = 'noKey' | 'badKey' | 'limit' | 'offline' | 'ollamaOffline' | 'noModels' | 'empty' | 'noSpeech' | 'speechPrivate' | 'noVision' | 'tooLong' | 'busyServer' | 'other';
+export type AIErrorCode = 'noKey' | 'badKey' | 'limit' | 'payment' | 'offline' | 'ollamaOffline' | 'noModels' | 'empty' | 'noSpeech' | 'speechPrivate' | 'noVision' | 'tooLong' | 'busyServer' | 'other';
 
 /** The code has a translation under askAi.errors.*; detail is the provider's own wording. */
 export class AIError extends Error {
@@ -32,6 +32,8 @@ export class AIError extends Error {
 
 const GEMINI = 'https://generativelanguage.googleapis.com/v1beta';
 const OPENAI = 'https://api.openai.com/v1';
+/** One key for the models of many makers, spoken to like OpenAI: docs.experientiallabs.ai */
+const EXPERIENTIAL = 'https://api.experientiallabs.ai/v1';
 const CLAUDE = 'https://api.anthropic.com/v1';
 
 const splitDataUrl = (url: string) => {
@@ -48,6 +50,7 @@ const headers = ({ type, apiKey }: ProviderAccess): Record<string, string> => {
     case 'gemini':
       return { 'x-goog-api-key': apiKey };
     case 'openai':
+    case 'experiential':
       return { Authorization: `Bearer ${apiKey}` };
     case 'claude':
       return {
@@ -102,7 +105,7 @@ const request = async (access: ProviderAccess, url: string, body?: unknown, sign
   if (!response.ok) {
     const detail = String(data?.error?.message ?? data?.error ?? `HTTP ${response.status}`);
     const badKey = response.status === 401 || response.status === 403 || /api key not valid/i.test(detail);
-    throw new AIError(badKey ? 'badKey' : response.status === 429 ? 'limit' : [502, 503, 529].includes(response.status) ? 'busyServer' : 'other', detail);
+    throw new AIError(badKey ? 'badKey' : response.status === 402 ? 'payment' : response.status === 429 ? 'limit' : [502, 503, 529].includes(response.status) ? 'busyServer' : 'other', detail);
   }
   return data;
 };
@@ -130,6 +133,14 @@ export const listModels = async (access: ProviderAccess, signal?: AbortSignal): 
       .map((m: any) => String(m.id))
       .filter((n: string) => /^(gpt-|o\d|chatgpt-)/.test(n) && !/audio|realtime|transcribe|tts|image|search|instruct|codex|deep-research/.test(n));
     preferred = /^gpt-(?!.*(pro|nano))/;
+  } else if (access.type === 'experiential') {
+    const data = await request(access, `${EXPERIENTIAL}/models`, undefined, signal);
+    // Hundreds of models of every kind, without a mark for those that chat; in order of the alphabet, so that typing finds one.
+    models = (data?.data ?? [])
+      .map((m: any) => String(m.id))
+      .filter((n: string) => !/audio|realtime|transcri|whisper|tts|speech|voice|image|video|embed|rerank|moderation|live|ocr|music|-base$/i.test(n))
+      .sort((a: string, b: string) => a.localeCompare(b));
+    preferred = [/^gpt-6-luna$/, /^gemini-.*flash/, /^gpt-.*mini/, /^claude-.*haiku/].find((p) => models.some((m) => p.test(m))) ?? null;
   } else if (access.type === 'claude') {
     const data = await request(access, `${CLAUDE}/models?limit=100`, undefined, signal);
     models = (data?.data ?? []).map((m: any) => String(m.id));
@@ -156,8 +167,8 @@ export const sendChat = async (
     }, signal);
     text = data?.candidates?.[0]?.content?.parts?.filter((p: any) => !p.thought).map((p: any) => p.text ?? '').join('');
     truncated = data?.candidates?.[0]?.finishReason === 'MAX_TOKENS';
-  } else if (access.type === 'openai') {
-    const data = await request(access, `${OPENAI}/chat/completions`, {
+  } else if (access.type === 'openai' || access.type === 'experiential') {
+    const data = await request(access, `${access.type === 'openai' ? OPENAI : EXPERIENTIAL}/chat/completions`, {
       model,
       messages: messages.map((m) => ({
         role: m.role,
@@ -216,7 +227,7 @@ export const sendChat = async (
   return { text: text.trim().replace(/^<text>\s*|\s*<\/text>$/g, ''), truncated };
 };
 
-/** Speech to text for one WAV recording; Gemini and OpenAI only. */
+/** Speech to text for one WAV recording; not with Claude or Ollama. */
 export const transcribe = async (access: ProviderAccess, model: string, wav: Blob, instruction: string): Promise<string> => {
   if (access.type === 'gemini') {
     const url = await new Promise<string>((ok, fail) => {
@@ -232,16 +243,18 @@ export const transcribe = async (access: ProviderAccess, model: string, wav: Blo
       throw e;
     }
   }
-  if (access.type !== 'openai') throw new AIError('noSpeech');
-  const list = await request(access, `${OPENAI}/models`);
+  if (access.type !== 'openai' && access.type !== 'experiential') throw new AIError('noSpeech');
+  const base = access.type === 'openai' ? OPENAI : EXPERIENTIAL;
+  const list = await request(access, `${base}/models`);
   const speech = (list?.data ?? [])
     .sort((a: any, b: any) => (b.created ?? 0) - (a.created ?? 0))
     .map((m: any) => String(m.id))
-    .find((n: string) => /transcribe/.test(n) && !/diarize|realtime|mini/.test(n));
+    .find((n: string) => (access.type === 'openai' ? /transcribe/ : /transcribe|whisper/).test(n) && !/diarize|realtime|live|mini/.test(n));
+  if (!speech && access.type !== 'openai') throw new AIError('noSpeech');
   const form = new FormData();
   form.append('model', speech ?? 'whisper-1');
   form.append('file', wav, 'speech.wav');
   form.append('prompt', instruction);
-  const data = await request(access, `${OPENAI}/audio/transcriptions`, form);
+  const data = await request(access, `${base}/audio/transcriptions`, form);
   return String(data?.text ?? '').trim();
 };

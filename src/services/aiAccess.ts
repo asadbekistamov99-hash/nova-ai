@@ -31,10 +31,11 @@ export const getAccess = (settings: SettingsState): ProviderAccess => {
   };
 };
 
-/** Speech needs Gemini or OpenAI: the active one of them, else whichever has a key. */
+/** Speech needs Gemini, OpenAI or Experiential Labs: the active one of them, else whichever has a key. */
 export const getSpeechAccess = (settings: SettingsState): ProviderAccess => {
   if (settings.privacyMode) throw new AIError('speechPrivate');
-  const order = settings.activeProvider === 'openai' ? (['openai', 'gemini'] as const) : (['gemini', 'openai'] as const);
+  const able = ['gemini', 'openai', 'experiential'] as const;
+  const order = [...able].sort((a, b) => Number(b === settings.activeProvider) - Number(a === settings.activeProvider));
   const type = order.find((p) => settings[`${p}_api_key`].trim());
   if (!type) throw new AIError('noSpeech');
   return { type, apiKey: settings[`${type}_api_key`].trim(), ollamaUrl: '' };

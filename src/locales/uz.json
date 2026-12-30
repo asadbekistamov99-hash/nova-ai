@@ -244,11 +244,12 @@
       "noModels": "Mavjud model topilmadi. Ollama uchun avval model yuklab oling.",
       "empty": "AI bo'sh javob qaytardi.",
       "other": "So'rov bajarilmadi.",
-      "noSpeech": "Ovozni matnga aylantirish uchun Gemini yoki OpenAI kaliti kerak. Sozlamalar → AI Modellari bo'limida kiriting.",
+      "noSpeech": "Ovozni matnga aylantirish uchun Gemini, OpenAI yoki Experiential Labs kaliti kerak. Sozlamalar → AI Modellari bo'limida kiriting.",
       "speechPrivate": "Maxfiy rejimda ovoz internetga yuborilmaydi, shuning uchun ovozli kiritish o'chiq.",
       "noVision": "Bu Ollama modeli rasmni ko'ra olmaydi. Rasm tushunadigan model yuklab oling yoki \"Matnni ajratish\" tugmasini ishlating.",
       "tooLong": "Matn Ollama uchun juda uzun. Uni bo'laklab yuboring yoki Gemini kabi bulutli modelni tanlang.",
-      "busyServer": "AI serveri hozir band. Birozdan keyin qayta urinib ko'ring."
+      "busyServer": "AI serveri hozir band. Birozdan keyin qayta urinib ko'ring.",
+      "payment": "To'lov talab qilinmoqda: xizmat saytida balans yoki kartani tekshiring."
     },
     "provider": "AI vositasi",
     "model": "Model",

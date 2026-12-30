@@ -130,6 +130,7 @@ export const Settings: React.FC = () => {
                 <option value="gemini">Google Gemini</option>
                 <option value="openai">OpenAI</option>
                 <option value="claude">Anthropic Claude</option>
+                <option value="experiential">Experiential Labs</option>
                 <option value="ollama">Ollama</option>
               </select>
             </div>
@@ -138,6 +139,7 @@ export const Settings: React.FC = () => {
               ['gemini_api_key', 'Google Gemini', 'aistudio.google.com/apikey'],
               ['openai_api_key', 'OpenAI', 'platform.openai.com/api-keys'],
               ['claude_api_key', 'Anthropic Claude', 'console.anthropic.com'],
+              ['experiential_api_key', 'Experiential Labs', 'platform.experientiallabs.ai'],
             ] as const).map(([key, name, url]) => (
               <div key={key}>
                 <label htmlFor={key} className="text-xs font-semibold text-slate-200 block mb-1">{t('settings.keyOf', { name })}</label>

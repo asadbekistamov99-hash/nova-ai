@@ -80,6 +80,7 @@ export const AskAiView: React.FC = () => {
             <option value="gemini">Gemini</option>
             <option value="openai">OpenAI</option>
             <option value="claude">Claude</option>
+            <option value="experiential">Experiential Labs</option>
             <option value="ollama">Ollama</option>
           </select>
           <select
