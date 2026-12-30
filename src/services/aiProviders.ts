@@ -135,8 +135,9 @@ export const listModels = async (access: ProviderAccess, signal?: AbortSignal): 
     preferred = /^gpt-(?!.*(pro|nano))/;
   } else if (access.type === 'experiential') {
     const data = await request(access, `${EXPERIENTIAL}/models`, undefined, signal);
-    // Hundreds of models of every kind, without a mark for those that chat; in order of the alphabet, so that typing finds one.
+    // Hundreds of models of every kind; in order of the alphabet, so that typing finds one.
     models = (data?.data ?? [])
+      .filter((m: any) => m.supports_completions !== false && !m.emits_images)
       .map((m: any) => String(m.id))
       .filter((n: string) => !/audio|realtime|transcri|whisper|tts|speech|voice|image|video|embed|rerank|moderation|live|ocr|music|-base$/i.test(n))
       .sort((a: string, b: string) => a.localeCompare(b));
