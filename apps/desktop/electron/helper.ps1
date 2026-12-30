@@ -183,12 +183,12 @@ namespace Nova {
         default: return false;
       }
     }
-    /// 2: a game, video or presentation covers the main screen. 1: the desktop is in front. 0: anything else.
+    /// 2: a game, video or presentation covers the main screen. 1: the desktop is in front. 3: NOVA AI itself. 0: any other window.
     /// Windows' own "busy" answer is not enough, it is also given on the plain desktop.
     public static int Front(int owner) {
       int state; if (SHQueryUserNotificationState(out state) == 0 && state == 3) return 2; // a game that has the screen for itself
       IntPtr w = GetForegroundWindow(); if (w == IntPtr.Zero) return 1;
-      int pid; GetWindowThreadProcessId(w, out pid); if (pid == owner) return 0;
+      int pid; GetWindowThreadProcessId(w, out pid); if (pid == owner) return 3;
       var name = new StringBuilder(128); GetClassName(w, name, 128);
       if (OfWindows(name.ToString())) return 1;
       Box b; var m = new MonitorInfo(); m.Size = Marshal.SizeOf(typeof(MonitorInfo));
@@ -308,7 +308,7 @@ function Send-State {
   $state = @{ t = 'state'; volume = -1; muted = $false; mic = -1; dark = $false; fullscreen = $false; desktop = $false; media = $null }
   try { $state.volume = [Math]::Round([Nova.Sound]::Volume(), 3); $state.muted = [Nova.Sound]::Muted(); $state.mic = [Nova.Sound]::Mic() } catch { }
   try { $state.dark = (Get-ItemProperty $themeKey).AppsUseLightTheme -eq 0 } catch { }
-  try { $front = [Nova.Shell]::Front($Owner); $state.fullscreen = $front -eq 2; $state.desktop = $front -eq 1 } catch { }
+  try { $front = [Nova.Shell]::Front($Owner); $state.fullscreen = $front -eq 2; if ($front -ne 3) { $script:desktop = $front -eq 1 }; $state.desktop = $script:desktop } catch { }
   try { $state.media = Get-Media } catch { }
   if ($mixer) {
     $state.apps = @([Nova.Sound]::Apps() | ForEach-Object {
@@ -362,6 +362,7 @@ function Invoke-Command2($c) {
 
 [Nova.Input]::Start()
 $watch = $true
+$desktop = $true
 $cursor = $false
 $speed = try { [Nova.Shell]::MouseSpeed() } catch { 0 }
 Send @{ t = 'ready'; media = [bool]$manager; mouseSpeed = $speed }

@@ -96,7 +96,7 @@ export const Settings: React.FC = () => {
 
         {activeTab === 'notch' && (
           <div className="space-y-4">
-            {([['notchEnabled', 'enabled'], ['notchAutoHide', 'autoHide'], ['notchHideFullscreen', 'hideFullscreen']] as const).map(([key, name]) => (
+            {([['notchEnabled', 'enabled'], ['notchAutoHide', 'autoHide'], ['notchCompact', 'compact'], ['notchHideFullscreen', 'hideFullscreen']] as const).map(([key, name]) => (
               <label key={key} className="flex items-start gap-3">
                 <input type="checkbox" data-testid={key} checked={settings[key]} disabled={key !== 'notchEnabled' && !settings.notchEnabled} onChange={(e) => updateSettings({ [key]: e.target.checked })} className="accent-nova-cyan mt-0.5" />
                 <span>

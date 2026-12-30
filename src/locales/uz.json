@@ -472,7 +472,9 @@
       "hideFullscreenHint": "O'yin, video va taqdimot paytida",
       "theme": "Mavzu",
       "open": "Notch panelini ochish",
-      "mic": "Mikrofonni hamma dasturda o'chirish / yoqish"
+      "mic": "Mikrofonni hamma dasturda o'chirish / yoqish",
+      "compact": "Boshqa dasturlar ustida ixcham",
+      "compactHint": "Brauzer varaqlarini to'smaydi: faqat muqova va belgi qoladi, ustiga borsangiz ochiladi"
     },
     "themes": {
       "nova": "NOVA",

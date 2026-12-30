@@ -165,7 +165,8 @@ export const Notch: React.FC = () => {
   const media = pc?.media ?? null;
   const busy = !!media?.playing || !!timer || !!flash || aiBusy || pc?.mic === 1;
   const thin = settings.notchAutoHide && !busy;
-  const pill = thin ? { width: 130, height: 7 } : { width: flash ? 300 : media?.playing || timer ? 270 : 170, height: 34 };
+  const compact = settings.notchCompact && pc?.desktop === false && !flash;
+  const pill = thin ? { width: 130, height: 7 } : compact ? { width: timer ? 84 : media?.playing ? 62 : 40, height: 26 } : { width: flash ? 300 : media?.playing || timer ? 270 : 170, height: 34 };
   const size = open ? OPEN : pill;
 
   // The window grows at once and shrinks after the animation, so the card is never cut off.
@@ -197,7 +198,7 @@ export const Notch: React.FC = () => {
       onMouseEnter={enter} onMouseLeave={() => clearTimeout(visit.current)}
     >
       {!open && !thin && (
-        <div className="h-full px-3 flex items-center justify-between gap-3 text-xs font-semibold whitespace-nowrap">
+        <div data-compact={compact} className={`h-full flex items-center ${compact ? 'px-2 gap-1.5 justify-center' : 'px-3 gap-3 justify-between'} text-xs font-semibold whitespace-nowrap`}>
           {flash ? (
             <span role="status" className="mx-auto n-accent truncate">{t(flash === 'timerDone' ? 'notch.timerDone' : `notch.flash.${flash}`)}</span>
           ) : (
@@ -206,13 +207,13 @@ export const Notch: React.FC = () => {
                 {media?.playing ? (
                   <>
                     {art ? <img src={`data:;base64,${art}`} alt="" className="w-5 h-5 rounded-md object-cover" /> : <Music className="w-4 h-4 n-accent" />}
-                    <span className="truncate font-medium">{media.title}</span>
+                    {!compact && <span className="truncate font-medium">{media.title}</span>}
                   </>
                 ) : timer ? <TimerIcon className="w-4 h-4 n-accent" /> : <img src="./icon.png" alt="" className="w-4 h-4" />}
                 {pc?.mic === 1 && <MicOff className="w-3.5 h-3.5 text-red-400" />}
               </span>
               <span className="flex items-center gap-2 tabular-nums">
-                {timer ? <span className="n-accent">{clock(left)}</span> : media?.playing ? <Bars playing /> : <span>{time}</span>}
+                {timer ? <span className="n-accent">{clock(left)}</span> : media?.playing ? <Bars playing /> : !compact && <span>{time}</span>}
               </span>
             </>
           )}

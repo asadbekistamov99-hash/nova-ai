@@ -16,6 +16,8 @@ export interface SettingsState {
   notchEnabled: boolean;
   notchAutoHide: boolean;
   notchHideFullscreen: boolean;
+  /** Small over other programs, so that browser tabs stay in sight. */
+  notchCompact: boolean;
   notchTheme: NotchTheme;
   wallpaper: string;
   clockEnabled: boolean;
@@ -38,6 +40,7 @@ const DEFAULT_SETTINGS: SettingsState = {
   notchEnabled: true,
   notchAutoHide: false,
   notchHideFullscreen: true,
+  notchCompact: true,
   notchTheme: 'nova',
   wallpaper: '',
   clockEnabled: false,

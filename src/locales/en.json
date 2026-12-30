@@ -472,7 +472,9 @@
       "hideFullscreenHint": "During games, videos and presentations",
       "theme": "Theme",
       "open": "Open the notch",
-      "mic": "Mute / unmute the microphone everywhere"
+      "mic": "Mute / unmute the microphone everywhere",
+      "compact": "Compact over other programs",
+      "compactHint": "Keeps browser tabs in sight: only the cover and icon stay, point at it to open"
     },
     "themes": {
       "nova": "NOVA",
