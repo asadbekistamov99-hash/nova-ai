@@ -48,9 +48,7 @@ h3 { font-size: 1.125rem; line-height: 1.4; }
 
 /* ========== GLASSMORPHISM & SURFACES ========== */
 .glass-panel {
-  background: rgba(9, 20, 44, 0.55);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(7, 16, 36, 0.8);
   border: 1px solid var(--border-base);
   transition: all 0.2s ease-out;
 }
@@ -67,9 +65,7 @@ h3 { font-size: 1.125rem; line-height: 1.4; }
 
 /* Elevated card surface */
 .card-surface {
-  background: rgba(8, 21, 51, 0.6);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(7, 18, 44, 0.82);
   border: 1px solid rgba(0, 229, 255, 0.12);
   border-radius: 0.75rem;
 }
@@ -393,3 +389,6 @@ input[type="checkbox"]:hover,
 input[type="radio"]:hover {
   filter: brightness(1.2);
 }
+
+/* Nothing moves while the window is hidden. */
+.unseen *, .unseen *::before, .unseen *::after { animation-play-state: paused !important; }

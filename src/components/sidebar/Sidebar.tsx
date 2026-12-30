@@ -11,7 +11,7 @@ export const Sidebar: React.FC = () => {
   const { activeModule, navigateTo } = useNavigation();
 
   return (
-    <aside className="w-64 h-[calc(100vh-2.75rem)] bg-nova-sidebar/95 border-r border-nova-border flex flex-col justify-between py-3 px-3 select-none z-40 backdrop-blur-xl">
+    <aside className="w-64 h-[calc(100vh-2.75rem)] bg-nova-sidebar/95 border-r border-nova-border flex flex-col justify-between py-3 px-3 select-none z-40">
       <div className="flex flex-col gap-1.5">
         {/* Dashboard / Home shortcut button */}
         <button
@@ -24,7 +24,7 @@ export const Sidebar: React.FC = () => {
         >
           <LayoutDashboard className={`w-4 h-4 transition-colors duration-200 ${activeModule === 'dashboard' ? 'text-nova-cyan' : 'text-slate-500'}`} />
           <span className="flex-1 text-left tracking-wide">{t('modules.dashboard')}</span>
-          {activeModule === 'dashboard' && <ChevronRight className="w-4 h-4 text-nova-cyan animate-bounce [animation-delay:-0.5s]" />}
+          {activeModule === 'dashboard' && <ChevronRight className="w-4 h-4 text-nova-cyan" />}
         </button>
 
         <div className="h-[1px] bg-gradient-to-r from-nova-border/0 via-nova-border/60 to-nova-border/0 my-1.5"></div>
@@ -47,7 +47,7 @@ export const Sidebar: React.FC = () => {
               >
                 {/* Active left indicator glow */}
                 {isActive && (
-                  <div className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-nova-cyan rounded-r shadow-glow-cyan-sm animate-pulse"></div>
+                  <div className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-nova-cyan rounded-r shadow-glow-cyan-sm"></div>
                 )}
 
                 <Icon
@@ -72,7 +72,7 @@ export const Sidebar: React.FC = () => {
       {/* Footer system status indicator */}
       <div className="px-3 py-2 rounded-xl bg-[#091530]/60 border border-nova-border/40 text-xs text-slate-400 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_#34d399]"></span>
+          <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
           <span className="text-[11px] text-slate-300 font-mono">v{__APP_VERSION__}</span>
         </div>
         <span className="text-[10px] text-nova-cyan font-semibold uppercase tracking-wider">{t(settings.privacyMode ? 'app.privateMode' : 'app.ready')}</span>

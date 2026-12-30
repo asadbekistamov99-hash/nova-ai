@@ -62,6 +62,8 @@ export const App: React.FC = () => {
     return () => off.forEach((f) => f());
   }, [navigateTo]);
 
+  useEffect(() => desktop()?.onSeen((seen) => document.documentElement.classList.toggle('unseen', !seen)), []);
+
   useEffect(() => {
     desktop()?.syncSettings({
       language, clipboardHistory, privacyMode: settings.privacyMode, autoStart: settings.autoStart,
@@ -108,10 +110,8 @@ export const App: React.FC = () => {
     <div className="relative w-screen h-screen flex flex-col bg-[#040814] text-slate-100 overflow-hidden select-none font-sans">
       {/* Sci-Fi Atmospheric Background */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
-        {/* Soft radial nebula gradients */}
-        <div className="absolute top-[-20%] right-[-10%] w-[650px] h-[650px] rounded-full bg-blue-600/15 blur-[120px]"></div>
-        <div className="absolute bottom-[-15%] left-[20%] w-[550px] h-[550px] rounded-full bg-cyan-500/10 blur-[130px]"></div>
-        <div className="absolute top-[35%] left-[45%] w-[400px] h-[400px] rounded-full bg-indigo-600/10 blur-[100px]"></div>
+        {/* Soft radial nebula gradients: painted once, where blurred circles would be worked out again for every frame */}
+        <div className="absolute inset-0" style={{ background: 'radial-gradient(circle 480px at calc(110% - 325px) calc(-20% + 325px), rgba(37,99,235,.17), rgba(37,99,235,.07) 55%, transparent), radial-gradient(circle 440px at calc(20% + 275px) calc(115% - 275px), rgba(6,182,212,.11), rgba(6,182,212,.045) 55%, transparent), radial-gradient(circle 330px at calc(45% + 200px) calc(35% + 200px), rgba(79,70,229,.11), rgba(79,70,229,.045) 55%, transparent)' }}></div>
 
         {/* Subtle perspective sci-fi grid overlay */}
         <div

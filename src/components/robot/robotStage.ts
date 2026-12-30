@@ -258,10 +258,13 @@ export const startRobot = (canvas: HTMLCanvasElement, picture: HTMLImageElement,
   let talk = 0;
   let frame = 0;
   let tint = 0;
+  let drawn = '';
 
   const tick = (t: number) => {
     frame = requestAnimationFrame(tick);
-    if (t - last < 1000 / 45) return; // smooth enough, and easy on a laptop's battery
+    if (document.documentElement.classList.contains('unseen')) return;
+    // Smooth enough, and easy on a laptop's battery; slower still while the person works in another window.
+    if (t - last < 1000 / (document.hasFocus() ? 30 : 15) - 4) return;
     const dt = Math.min(0.1, (t - last) / 1000);
     last = t;
     const width = Math.round(canvas.clientWidth * devicePixelRatio);
@@ -321,7 +324,13 @@ export const startRobot = (canvas: HTMLCanvasElement, picture: HTMLImageElement,
     for (let i = 0; i < 3; i += 1) color[i] += (tone[i] - color[i]) * ease * 0.6;
     tint += ((COLOR[state] ? 1 : 0) - tint) * ease * 0.6;
     const happyEyes = Math.min(shown.left.b, shown.right.b) < 0;
-    drawFace(c, shown, color, happyEyes || mood === 'sleep' ? 1 : blink, time, mood);
+    const lid = happyEyes || mood === 'sleep' ? 1 : blink;
+    // The face is drawn and sent to the graphics card only when it has changed.
+    const moving = mood === 'think' || mood === 'work' || mood === 'sleep';
+    const face = JSON.stringify([shown, color, lid], (_k, v) => (typeof v === 'number' ? Math.round(v * 50) / 50 : v)) + (moving ? t : '');
+    const changed = face !== drawn;
+    drawn = face;
+    if (changed) drawFace(c, shown, color, lid, time, mood);
 
     const lively = calm ? 0 : 1;
     const wave = mood === 'greet' || mood === 'joy' ? 1 : speaking ? 0.45 : 0;
@@ -329,8 +338,10 @@ export const startRobot = (canvas: HTMLCanvasElement, picture: HTMLImageElement,
     const nod = mood === 'joy' ? Math.abs(Math.sin(time * 6)) * Math.exp(-(t - since) / 1200) : 0;
     const slow = mood === 'sleep' ? 0.55 : 1;
     gl.viewport(0, 0, width, height);
-    gl.activeTexture(gl.TEXTURE1);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, paper);
+    if (changed) {
+      gl.activeTexture(gl.TEXTURE1);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, paper);
+    }
     gl.uniform2f(u.look, (now.pose.gx + shake * 1.4) * lively, now.pose.gy * lively);
     gl.uniform3f(u.tone, color[0] / 255, color[1] / 255, color[2] / 255);
     gl.uniform1f(u.tilt, (now.pose.tilt + Math.sin(time * 0.9) * 0.014 + now.pose.gx * 0.018 + (speaking ? Math.sin(time * 2.7) * 0.02 : 0)) * lively);

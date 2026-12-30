@@ -28,6 +28,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   typeIntoLastWindow: (text: string): Promise<boolean> => ipcRenderer.invoke('type-text', text),
   /** Settings the desktop shell acts on. */
   syncSettings: (settings: unknown) => ipcRenderer.send('sync-settings', settings),
+  onSeen: on<boolean>('window-seen'),
   onGlobalShortcut: on<string>('shortcut-triggered'),
   onScreenshot: on<string>('screenshot-taken'),
   onPrivateMode: on<boolean>('toggle-private-mode'),

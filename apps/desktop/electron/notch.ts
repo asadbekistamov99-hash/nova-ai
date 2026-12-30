@@ -27,6 +27,7 @@ let win: BrowserWindow | null = null;
 let size = { width: 220, height: 34 };
 let expanded = false;
 let fullscreen = false;
+let onDesktop = false;
 let capturing = false;
 let lastState: unknown = null;
 let lastArt: unknown = null;
@@ -48,6 +49,15 @@ const refresh = () => {
     win.showInactive();
     win.setAlwaysOnTop(true, 'screen-saver');
   }
+};
+
+const raise = () => {
+  if (!win || win.isDestroyed()) return;
+  if (win.isMinimized()) win.restore();
+  refresh();
+  if (!win.isVisible()) return;
+  win.setAlwaysOnTop(true, 'screen-saver');
+  win.moveTop();
 };
 
 const open = () => {
@@ -128,7 +138,7 @@ const startHelper = () => {
   fs.writeFileSync(script, fs.readFileSync(path.join(__dirname, 'helper.ps1')));
   const child = spawn(
     path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
-    ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script],
+    ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script, '-Owner', String(process.pid)],
     { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] },
   );
   helper = child;
@@ -154,6 +164,9 @@ const startHelper = () => {
           fullscreen = m.fullscreen;
           refresh();
         }
+        // Going to the desktop can put it behind or away.
+        if (m.desktop && !onDesktop) raise();
+        onDesktop = m.desktop;
       } else if (m.t === 'art') {
         lastArt = m.data;
         send('notch-art', m.data);

@@ -2,6 +2,7 @@
 # sessions, volume, microphone mute, theme and fullscreen state.
 # Reads one JSON command per line from stdin, writes one JSON message per line.
 # Runs in Windows PowerShell 5.1, so the C# below keeps to version 5.
+param([int]$Owner)
 $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false) } catch { }
 
@@ -164,11 +165,35 @@ namespace Nova {
 
   public static class Shell {
     [DllImport("shell32.dll")] static extern int SHQueryUserNotificationState(out int state);
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr w, out int pid);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr w, StringBuilder name, int max);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr w, out Box box);
+    [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr w, uint flags);
+    [DllImport("user32.dll")] static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
+    [StructLayout(LayoutKind.Sequential)] struct Box { public int Left, Top, Right, Bottom; }
+    [StructLayout(LayoutKind.Sequential)] struct MonitorInfo { public int Size; public Box All, Work; public uint Flags; }
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     static extern IntPtr SendMessageTimeout(IntPtr w, uint msg, IntPtr wp, string lp, uint flags, uint ms, out IntPtr result);
-    /// A game, video or presentation covers the screen.
-    public static bool Fullscreen() {
-      int s; return SHQueryUserNotificationState(out s) == 0 && (s == 2 || s == 3 || s == 4);
+    /// The desktop, the taskbar and their helpers: as large as the screen, but nothing the notch should make room for.
+    static bool OfWindows(string kind) {
+      switch (kind) {
+        case "": case "Progman": case "WorkerW": case "Shell_TrayWnd": case "Shell_SecondaryTrayWnd": case "Windows.UI.Core.CoreWindow":
+        case "XamlExplorerHostIslandWindow": case "MultitaskingViewFrame": case "ForegroundStaging": case "TaskListThumbnailWnd": return true;
+        default: return false;
+      }
+    }
+    /// 2: a game, video or presentation covers the main screen. 1: the desktop is in front. 0: anything else.
+    /// Windows' own "busy" answer is not enough, it is also given on the plain desktop.
+    public static int Front(int owner) {
+      int state; if (SHQueryUserNotificationState(out state) == 0 && state == 3) return 2; // a game that has the screen for itself
+      IntPtr w = GetForegroundWindow(); if (w == IntPtr.Zero) return 1;
+      int pid; GetWindowThreadProcessId(w, out pid); if (pid == owner) return 0;
+      var name = new StringBuilder(128); GetClassName(w, name, 128);
+      if (OfWindows(name.ToString())) return 1;
+      Box b; var m = new MonitorInfo(); m.Size = Marshal.SizeOf(typeof(MonitorInfo));
+      if (!GetWindowRect(w, out b) || !GetMonitorInfo(MonitorFromWindow(w, 2), ref m) || (m.Flags & 1) == 0) return 0;
+      return b.Left <= m.All.Left && b.Top <= m.All.Top && b.Right >= m.All.Right && b.Bottom >= m.All.Bottom ? 2 : 0;
     }
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     static extern bool SystemParametersInfo(uint action, uint p, string value, uint flags);
@@ -280,10 +305,10 @@ function Get-Media {
 $themeKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
 $mixer = $false
 function Send-State {
-  $state = @{ t = 'state'; volume = -1; muted = $false; mic = -1; dark = $false; fullscreen = $false; media = $null }
+  $state = @{ t = 'state'; volume = -1; muted = $false; mic = -1; dark = $false; fullscreen = $false; desktop = $false; media = $null }
   try { $state.volume = [Math]::Round([Nova.Sound]::Volume(), 3); $state.muted = [Nova.Sound]::Muted(); $state.mic = [Nova.Sound]::Mic() } catch { }
   try { $state.dark = (Get-ItemProperty $themeKey).AppsUseLightTheme -eq 0 } catch { }
-  try { $state.fullscreen = [Nova.Shell]::Fullscreen() } catch { }
+  try { $front = [Nova.Shell]::Front($Owner); $state.fullscreen = $front -eq 2; $state.desktop = $front -eq 1 } catch { }
   try { $state.media = Get-Media } catch { }
   if ($mixer) {
     $state.apps = @([Nova.Sound]::Apps() | ForEach-Object {

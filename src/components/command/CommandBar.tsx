@@ -84,7 +84,7 @@ export const CommandBar: React.FC = () => {
       )}
 
       {/* Floating Glassmorphic Command Bar Dock */}
-      <div className="relative flex items-center gap-3 p-2 rounded-2xl bg-[#091530]/85 border border-nova-border/70 backdrop-blur-2xl shadow-[0_8px_32px_rgba(0,0,0,0.5)]">
+      <div className="relative flex items-center gap-3 p-2 rounded-2xl bg-[#091530]/95 border border-nova-border/70 shadow-[0_8px_32px_rgba(0,0,0,0.5)]">
         {/* Large Glowing Microphone Button */}
         <div className="relative flex flex-col items-center">
           <button

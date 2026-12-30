@@ -37,6 +37,8 @@ interface DesktopApi {
   ocr(image: Uint8Array, langs: string[]): Promise<OcrWord[][]>;
   typeIntoLastWindow(text: string): Promise<boolean>;
   syncSettings(settings: Record<string, unknown>): void;
+/** Whether the main window is on the screen. */
+  onSeen(callback: (seen: boolean) => void): () => void;
   onGlobalShortcut(cb: (name: string) => void): () => void;
   onScreenshot(cb: (image: string) => void): () => void;
   onPrivateMode(cb: (on: boolean) => void): () => void;

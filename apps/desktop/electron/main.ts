@@ -170,6 +170,12 @@ function createWindow() {
     if (!process.argv.includes('--hidden')) mainWindow?.show();
   });
 
+  // The page keeps running while hidden (recording), so it is told when nobody can see it.
+  const win = mainWindow;
+  const seen = () => !win.isDestroyed() && win.webContents.send('window-seen', win.isVisible() && !win.isMinimized());
+  for (const event of ['show', 'hide', 'minimize', 'restore'] as const) win.on(event as 'show', seen);
+  win.webContents.on('did-finish-load', seen);
+
   mainWindow.on('close', (event) => {
     if (!isQuitting) {
       event.preventDefault();

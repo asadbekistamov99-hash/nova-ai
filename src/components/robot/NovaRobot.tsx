@@ -51,7 +51,6 @@ export const NovaRobot: React.FC = () => {
         return {
           glow: 'rgba(0, 229, 255, 0.8)',
           border: 'border-nova-cyan',
-          halo: 'from-cyan-500/40 via-blue-600/20 to-transparent',
           eyeColor: '#00e5ff',
           badgeClass: 'bg-cyan-950/70 border-cyan-500/50 text-cyan-300',
         };
@@ -59,7 +58,6 @@ export const NovaRobot: React.FC = () => {
         return {
           glow: 'rgba(147, 51, 234, 0.7)',
           border: 'border-purple-400',
-          halo: 'from-purple-500/40 via-indigo-600/25 to-transparent',
           eyeColor: '#c084fc',
           badgeClass: 'bg-purple-950/70 border-purple-500/50 text-purple-300',
         };
@@ -67,7 +65,6 @@ export const NovaRobot: React.FC = () => {
         return {
           glow: 'rgba(56, 189, 248, 0.8)',
           border: 'border-sky-400',
-          halo: 'from-sky-500/40 via-cyan-600/25 to-transparent',
           eyeColor: '#38bdf8',
           badgeClass: 'bg-sky-950/70 border-sky-500/50 text-sky-300',
         };
@@ -75,7 +72,6 @@ export const NovaRobot: React.FC = () => {
         return {
           glow: 'rgba(0, 162, 255, 0.7)',
           border: 'border-blue-400',
-          halo: 'from-blue-500/35 via-indigo-600/20 to-transparent',
           eyeColor: '#60a5fa',
           badgeClass: 'bg-blue-950/70 border-blue-500/50 text-blue-300',
         };
@@ -83,7 +79,6 @@ export const NovaRobot: React.FC = () => {
         return {
           glow: 'rgba(16, 185, 129, 0.7)',
           border: 'border-emerald-400',
-          halo: 'from-emerald-500/40 via-teal-600/20 to-transparent',
           eyeColor: '#34d399',
           badgeClass: 'bg-emerald-950/70 border-emerald-500/50 text-emerald-300',
         };
@@ -91,7 +86,6 @@ export const NovaRobot: React.FC = () => {
         return {
           glow: 'rgba(239, 68, 68, 0.7)',
           border: 'border-red-400',
-          halo: 'from-red-500/40 via-rose-600/20 to-transparent',
           eyeColor: '#f87171',
           badgeClass: 'bg-red-950/70 border-red-500/50 text-red-300',
         };
@@ -100,7 +94,6 @@ export const NovaRobot: React.FC = () => {
         return {
           glow: 'rgba(0, 180, 255, 0.5)',
           border: 'border-cyan-500/40',
-          halo: 'from-blue-600/25 via-cyan-500/15 to-transparent',
           eyeColor: '#38bdf8',
           badgeClass: 'bg-slate-900/60 border-slate-700/50 text-slate-300',
         };
@@ -111,7 +104,8 @@ export const NovaRobot: React.FC = () => {
     <div className="relative w-full h-full flex flex-col items-center justify-center p-4 select-none">
       {/* Background radial ambient halo */}
       <div
-        className={`absolute inset-0 rounded-full bg-gradient-to-b ${stateTheme.halo} blur-3xl pointer-events-none transition-all duration-700 opacity-90`}
+        className="absolute inset-0 pointer-events-none"
+        style={{ background: `radial-gradient(closest-side, ${stateTheme.eyeColor}24, ${stateTheme.eyeColor}10 55%, transparent)` }}
       ></div>
 
       <button type="button" aria-label="NOVA AI" onClick={() => navigateTo('ask_ai')} onPointerEnter={() => stage.current?.greet()} className="relative block w-full max-w-[400px] min-h-0 aspect-[1728/1760] outline-none">
@@ -127,7 +121,7 @@ export const NovaRobot: React.FC = () => {
       {/* State status badge */}
       <div className="mt-2 flex flex-col items-center gap-2">
         <div
-          className={`flex items-center gap-2 px-4 py-2 rounded-full border text-sm font-medium backdrop-blur-md transition-all duration-300 shadow-lg ${stateTheme.badgeClass}`}
+          className={`flex items-center gap-2 px-4 py-2 rounded-full border text-sm font-medium transition-all duration-300 shadow-lg ${stateTheme.badgeClass}`}
         >
           {robotState === 'LISTENING' && <Mic className="w-4 h-4 animate-pulse text-cyan-400" />}
           {robotState === 'THINKING' && <Sparkles className="w-4 h-4 animate-spin text-purple-400" />}
