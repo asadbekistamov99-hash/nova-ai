@@ -19,9 +19,11 @@ export interface ProviderAccess {
   type: ProviderType;
   apiKey: string;
   ollamaUrl: string;
+  /** Experiential Labs: only the models of its free plan. */
+  freeOnly?: boolean;
 }
 
-export type AIErrorCode = 'noKey' | 'badKey' | 'limit' | 'payment' | 'offline' | 'ollamaOffline' | 'noModels' | 'empty' | 'noSpeech' | 'speechPrivate' | 'noVision' | 'tooLong' | 'busyServer' | 'other';
+export type AIErrorCode = 'noKey' | 'badKey' | 'limit' | 'freeLimit' | 'noFree' | 'payment' | 'offline' | 'ollamaOffline' | 'noModels' | 'empty' | 'noSpeech' | 'speechPrivate' | 'noVision' | 'tooLong' | 'busyServer' | 'other';
 
 /** The code has a translation under askAi.errors.*; detail is the provider's own wording. */
 export class AIError extends Error {
@@ -105,12 +107,33 @@ const request = async (access: ProviderAccess, url: string, body?: unknown, sign
   if (!response.ok) {
     const detail = String(data?.error?.message ?? data?.error ?? `HTTP ${response.status}`);
     const badKey = response.status === 401 || response.status === 403 || /api key not valid/i.test(detail);
-    throw new AIError(badKey ? 'badKey' : response.status === 402 ? 'payment' : response.status === 429 ? 'limit' : [502, 503, 529].includes(response.status) ? 'busyServer' : 'other', detail);
+    throw new AIError(badKey ? 'badKey' : data?.error?.code === 'free_limit_reached' || (response.status === 429 && access.freeOnly) ? 'freeLimit' : response.status === 402 ? 'payment' : response.status === 429 ? 'limit' : [502, 503, 529].includes(response.status) ? 'busyServer' : 'other', detail);
   }
   return data;
 };
 
 const ollama = (access: ProviderAccess) => access.ollamaUrl.replace(/\/+$/, '');
+
+export interface FreePlan {
+  models: string[];
+  left: number;
+  limit: number;
+  /** The account goes on with paid credits once the free tokens are used up. */
+  paysAfter: boolean;
+}
+
+/** The free models of an Experiential Labs key and what is left of them today. */
+export const freePlan = async (access: ProviderAccess, signal?: AbortSignal): Promise<FreePlan> => {
+  const data = await request(access, 'https://api.experientiallabs.ai/api/v1/credits', undefined, signal);
+  const free = data?.data?.plan?.free_core;
+  if (!free?.models?.length) throw new AIError('noFree');
+  return {
+    models: free.models.map((m: any) => String(m.slug)),
+    left: Math.max(0, Number(free.today?.remaining_tokens) || 0),
+    limit: Number(free.today?.limit_tokens) || 0,
+    paysAfter: !!free.continue_on_credits,
+  };
+};
 
 /**
  * Models the key can use, preferred one first. Asked from the provider,
@@ -133,6 +156,10 @@ export const listModels = async (access: ProviderAccess, signal?: AbortSignal): 
       .map((m: any) => String(m.id))
       .filter((n: string) => /^(gpt-|o\d|chatgpt-)/.test(n) && !/audio|realtime|transcribe|tts|image|search|instruct|codex|deep-research/.test(n));
     preferred = /^gpt-(?!.*(pro|nano))/;
+  } else if (access.type === 'experiential' && access.freeOnly) {
+    // Clef only makes decisions, it does not chat.
+    models = (await freePlan(access, signal)).models.filter((n) => !/^clef|decision/.test(n));
+    preferred = /^gpt-.*luna/;
   } else if (access.type === 'experiential') {
     const data = await request(access, `${EXPERIENTIAL}/models`, undefined, signal);
     // Hundreds of models of every kind; in order of the alphabet, so that typing finds one.

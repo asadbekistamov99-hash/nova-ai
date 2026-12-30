@@ -28,13 +28,14 @@ export const getAccess = (settings: SettingsState): ProviderAccess => {
     type,
     apiKey: type === 'ollama' ? '' : settings[`${type}_api_key`].trim(),
     ollamaUrl: settings.localOllamaUrl,
+    ...(type === 'experiential' ? { freeOnly: settings.experientialFreeOnly } : {}),
   };
 };
 
-/** Speech needs Gemini, OpenAI or Experiential Labs: the active one of them, else whichever has a key. */
+/** Speech needs Gemini, OpenAI or Experiential Labs (not in its free plan): the active one of them, else whichever has a key. */
 export const getSpeechAccess = (settings: SettingsState): ProviderAccess => {
   if (settings.privacyMode) throw new AIError('speechPrivate');
-  const able = ['gemini', 'openai', 'experiential'] as const;
+  const able = settings.experientialFreeOnly ? (['gemini', 'openai'] as const) : (['gemini', 'openai', 'experiential'] as const);
   const order = [...able].sort((a, b) => Number(b === settings.activeProvider) - Number(a === settings.activeProvider));
   const type = order.find((p) => settings[`${p}_api_key`].trim());
   if (!type) throw new AIError('noSpeech');
@@ -45,8 +46,8 @@ const modelLists = new Map<string, string[]>();
 export const resolveModel = async (access: ProviderAccess): Promise<string> => {
   const key = JSON.stringify(access);
   const list = modelLists.get(key) ?? (await listModels(access));
-  // Local models come and go while the app is open.
-  if (access.type !== 'ollama') modelLists.set(key, list);
+  // Local models come and go while the app is open, and what is free can change.
+  if (access.type !== 'ollama' && !access.freeOnly) modelLists.set(key, list);
   return pickModel(access.type, list);
 };
 

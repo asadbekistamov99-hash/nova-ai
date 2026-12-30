@@ -103,7 +103,11 @@
     "protect2": "OCR kompyuterning o'zida ishlaydi.",
     "protect3": "AI so'rovlari faqat siz tanlagan xizmatga boradi.",
     "aboutText": "Windows uchun ko'p tilli AI yordamchi.",
-    "version": "Versiya"
+    "version": "Versiya",
+    "freeOnly": "Faqat bepul modellar",
+    "freeOnlyHint": "Pullik modellar ro'yxatda ko'rinmaydi va chaqirilmaydi. Ovozni matnga aylantirish uchun Gemini yoki OpenAI kaliti kerak.",
+    "freeLeft": "Bugungi bepul tokenlar: {{limit}} dan {{left}} qoldi",
+    "freePays": "Hisobingizda \"Keep going on credits\" yoqilgan: bepul limit tugagach pul yechiladi. Uni xizmat saytining Credits sahifasida o'chiring."
   },
   "test": {
     "title": "Test Ustasi",
@@ -244,12 +248,14 @@
       "noModels": "Mavjud model topilmadi. Ollama uchun avval model yuklab oling.",
       "empty": "AI bo'sh javob qaytardi.",
       "other": "So'rov bajarilmadi.",
-      "noSpeech": "Ovozni matnga aylantirish uchun Gemini, OpenAI yoki Experiential Labs kaliti kerak. Sozlamalar → AI Modellari bo'limida kiriting.",
+      "noSpeech": "Ovozni matnga aylantirish uchun Gemini yoki OpenAI kaliti kerak. Sozlamalar → AI Modellari bo'limida kiriting.",
       "speechPrivate": "Maxfiy rejimda ovoz internetga yuborilmaydi, shuning uchun ovozli kiritish o'chiq.",
       "noVision": "Bu Ollama modeli rasmni ko'ra olmaydi. Rasm tushunadigan model yuklab oling yoki \"Matnni ajratish\" tugmasini ishlating.",
       "tooLong": "Matn Ollama uchun juda uzun. Uni bo'laklab yuboring yoki Gemini kabi bulutli modelni tanlang.",
       "busyServer": "AI serveri hozir band. Birozdan keyin qayta urinib ko'ring.",
-      "payment": "To'lov talab qilinmoqda: xizmat saytida balans yoki kartani tekshiring."
+      "payment": "To'lov talab qilinmoqda: xizmat saytida balans yoki kartani tekshiring.",
+      "freeLimit": "Bepul limit tugadi yoki so'rovlar juda tez-tez yuborildi. Bir daqiqadan keyin qayta urinib ko'ring; kunlik limit Toshkent vaqti bilan 05:00 da yangilanadi.",
+      "noFree": "Bu hisobda bepul model topilmadi. Sozlamalar → AI Modellari bo'limida \"Faqat bepul modellar\" belgisini olib tashlasangiz, pullik modellar ochiladi."
     },
     "provider": "AI vositasi",
     "model": "Model",

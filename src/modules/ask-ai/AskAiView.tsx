@@ -6,6 +6,7 @@ import { useKept } from '../../services/useAiTask';
 import { useNavigation } from '../../stores/useNavigationStore';
 import { useSettings } from '../../stores/useSettingsStore';
 import { explainError, getAccess, pickModel, saveModel } from '../../services/aiAccess';
+import { FreeUsage } from '../../components/FreeUsage';
 import { listModels, ProviderType } from '../../services/aiProviders';
 
 export const AskAiView: React.FC = () => {
@@ -36,7 +37,7 @@ export const AskAiView: React.FC = () => {
       })
       .catch((e) => !abort.signal.aborted && setSetupError(explainError(e)));
     return () => abort.abort();
-  }, [provider, access.apiKey, access.ollamaUrl]);
+  }, [provider, access.apiKey, access.ollamaUrl, access.freeOnly]);
 
   useEffect(() => endRef.current?.scrollIntoView({ block: 'end' }), [messages, isLoading]);
 
@@ -96,6 +97,8 @@ export const AskAiView: React.FC = () => {
           </select>
         </div>
       </div>
+
+      <div className="mt-2 empty:hidden"><FreeUsage refresh={isLoading} /></div>
 
       {setupError && (
         <div role="alert" className="mt-3 flex items-center gap-3 p-3 rounded-xl bg-amber-950/50 border border-amber-500/40 text-xs text-amber-100">

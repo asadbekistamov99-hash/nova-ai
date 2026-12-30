@@ -103,7 +103,11 @@
     "protect2": "OCR runs on this computer.",
     "protect3": "AI requests go only to the service you chose.",
     "aboutText": "A multilingual AI assistant for Windows.",
-    "version": "Version"
+    "version": "Version",
+    "freeOnly": "Free models only",
+    "freeOnlyHint": "Paid models are not listed and never called. Speech to text needs a Gemini or OpenAI key.",
+    "freeLeft": "Free tokens today: {{left}} of {{limit}} left",
+    "freePays": "\"Keep going on credits\" is on in your account: you will be charged once the free limit is used up. Turn it off on the service's Credits page."
   },
   "test": {
     "title": "Test Master",
@@ -244,12 +248,14 @@
       "noModels": "No models available. For Ollama, download a model first.",
       "empty": "The AI returned an empty reply.",
       "other": "The request failed.",
-      "noSpeech": "Speech to text needs a Gemini, OpenAI or Experiential Labs key. Add it under Settings → AI Models.",
+      "noSpeech": "Speech to text needs a Gemini or OpenAI key. Add it under Settings → AI Models.",
       "speechPrivate": "Private mode keeps recordings off the internet, so speech to text is off.",
       "noVision": "This Ollama model cannot see pictures. Download one that can, or use \"Extract text\".",
       "tooLong": "The text is too long for Ollama. Send it in parts or choose a cloud model such as Gemini.",
       "busyServer": "The AI server is busy right now. Try again shortly.",
-      "payment": "Payment is required: check your balance or card on the service's site."
+      "payment": "Payment is required: check your balance or card on the service's site.",
+      "freeLimit": "The free limit is used up, or requests came too quickly. Try again in a minute; the daily limit renews at 00:00 UTC.",
+      "noFree": "No free model was found for this account. Clear \"Free models only\" under Settings → AI Models to use paid ones."
     },
     "provider": "AI provider",
     "model": "Model",

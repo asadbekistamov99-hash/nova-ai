@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Settings as SettingsIcon, Shield, Cpu, Mic, Globe, Keyboard, Info, Check, PanelTop } from 'lucide-react';
 import { useLanguage } from '../stores/useLanguageStore';
+import { FreeUsage } from '../components/FreeUsage';
 import { useKept } from '../services/useAiTask';
 import { NOTCH_THEMES, useSettings } from '../stores/useSettingsStore';
 
@@ -151,6 +152,20 @@ export const Settings: React.FC = () => {
                   className="w-full bg-[#050b1a] text-xs text-white border border-nova-border rounded-xl px-3 py-2 focus:outline-none"
                 />
                 <p className="text-[10px] text-slate-400 mt-1 select-text">{t('settings.getKey', { url })}</p>
+                {key === 'experiential_api_key' && (
+                  <div className="mt-2 space-y-2">
+                    <label className="flex items-start gap-2 text-xs text-slate-200">
+                      <input
+                        type="checkbox"
+                        checked={settings.experientialFreeOnly}
+                        onChange={(e) => updateSettings({ experientialFreeOnly: e.target.checked })}
+                        className="mt-0.5 accent-nova-cyan"
+                      />
+                      <span>{t('settings.freeOnly')}<span className="block text-[10px] text-slate-400">{t('settings.freeOnlyHint')}</span></span>
+                    </label>
+                    <FreeUsage />
+                  </div>
+                )}
               </div>
             ))}
 

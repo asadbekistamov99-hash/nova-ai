@@ -31,6 +31,8 @@ export interface SettingsState {
   openai_api_key: string;
   claude_api_key: string;
   experiential_api_key: string;
+  /** Never a paid model with that key. */
+  experientialFreeOnly: boolean;
 }
 
 const DEFAULT_SETTINGS: SettingsState = {
@@ -54,6 +56,7 @@ const DEFAULT_SETTINGS: SettingsState = {
   openai_api_key: '',
   claude_api_key: '',
   experiential_api_key: '',
+  experientialFreeOnly: true,
 };
 
 let currentSettings: SettingsState = { ...DEFAULT_SETTINGS };

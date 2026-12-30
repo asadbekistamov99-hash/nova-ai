@@ -40,6 +40,13 @@ export const askChat = async (question: string) => {
   setRobotState('THINKING');
   try {
     const access = getAccess(getSettings());
+    // Every question sends the conversation again; a long one would eat up the free tokens of the day.
+    if (access.freeOnly) {
+      let size = 0;
+      const fits = [...history].reverse().findIndex((m) => (size += m.text.length) > 24000);
+      if (fits >= 0) history.splice(0, history.length - fits);
+      while (history[0]?.sender === 'assistant') history.shift();
+    }
     const reply = await sendChat(access, await resolveModel(access), [
       ...history.map((m) => ({ role: m.sender, content: m.text })),
       { role: 'user' as const, content: text },
