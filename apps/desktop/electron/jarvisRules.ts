@@ -2,9 +2,9 @@ import path from 'path';
 
 /**
  * look: only reads, runs without asking.   change: asks, unless Jarvis may work on its own.
- * risky: always asks.   screen: asks once for each task.   never: refused.
+ * risky: always asks.   screen: asks once for each task.   send: always asks, with a picture of the chat.   never: refused.
  */
-export type Level = 'look' | 'change' | 'risky' | 'screen' | 'never';
+export type Level = 'look' | 'change' | 'risky' | 'screen' | 'send' | 'never';
 export type Args = Record<string, unknown>;
 export interface Places { home: string; own: string }
 
@@ -44,6 +44,8 @@ export const levelOf = (tool: string, args: Args, places: Places, p: typeof path
   switch (tool) {
     case 'system_info':
       return 'look';
+    case 'play': // asks a video site for a few words
+      return str(args.what).length > 150 ? 'risky' : 'look';
     case 'list_folder':
     case 'find_files':
       return network(file) ? 'risky' : 'look';
@@ -70,9 +72,18 @@ export const levelOf = (tool: string, args: Args, places: Places, p: typeof path
     }
     case 'run':
       return onlyShows(str(args.command)) ? 'look' : 'risky';
+    case 'telegram_send':
+    case 'publish':
+      return 'send';
+    case 'copy_files': {
+      const files = Array.isArray(args.paths) ? args.paths.map((f) => fullPath(f, places, p)) : [];
+      return files.some((f) => isSecret(f, places, p)) ? 'never' : files.some(network) ? 'risky' : 'screen';
+    }
+    case 'telegram_open':
     case 'screenshot':
+    case 'type': // also how a file is named in a dialog
+      return /[\\/]/.test(str(args.text)) && !/\n/.test(str(args.text)) && isSecret(fullPath(args.text, places, p), places, p) ? 'never' : 'screen';
     case 'click':
-    case 'type':
     case 'keys':
       return 'screen';
     default:

@@ -4,7 +4,7 @@ export interface PointerPart { size: number; pixels: Uint8Array; tip?: [number, 
 
 export interface JarvisProfile { at: number; files: number; programs: number; text: string }
 /** ask: nothing was done yet, the user has to agree first. */
-export interface JarvisAnswer { ask?: 'change' | 'risky' | 'screen'; text?: string; error?: string; image?: string; bytes?: Uint8Array; name?: string }
+export interface JarvisAnswer { ask?: 'change' | 'risky' | 'screen' | 'send'; text?: string; error?: string; image?: string; bytes?: Uint8Array; name?: string }
 
 export interface SetupInfo { removing: boolean; update: boolean; dir: string; size: number; free: number | null; locale: string; version: string }
 

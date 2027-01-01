@@ -3,6 +3,7 @@ import { ChildProcess, spawn } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { findVideos } from './youtube';
 import { Args, fullPath, isSecret, levelOf, Places } from './jarvisRules';
 
 interface Host {
@@ -12,7 +13,7 @@ interface Host {
   /** Our own copy is not clipboard history. */
   ownClip: (text: string) => void;
 }
-interface Answer { ask?: 'change' | 'risky' | 'screen'; text?: string; error?: string; image?: string; bytes?: Uint8Array; name?: string }
+interface Answer { ask?: 'change' | 'risky' | 'screen' | 'send'; text?: string; error?: string; image?: string; bytes?: Uint8Array; name?: string }
 
 const isWindows = process.platform === 'win32';
 const MAX_FILE = 40 * 1024 * 1024;
@@ -28,6 +29,10 @@ export const setUpJarvis = (host: Host) => {
   let round = 0;
   let screenAllowed = false;
   let hidden = false;
+  /** Nothing was touched since the last picture of the screen. */
+  let fresh = false;
+  /** Something may stand in Telegram's message field: only telegram_send may send it. */
+  let draft = false;
   let shot = { x: 0, y: 0, width: 1, height: 1 };
 
   const folders = () =>
@@ -176,10 +181,20 @@ export const setUpJarvis = (host: Host) => {
     await wait(400);
   };
 
-  const USER32 = `Add-Type -Name U -Namespace N -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();[DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y);[DllImport("user32.dll")] public static extern void mouse_event(uint f,uint x,uint y,int d,UIntPtr e);[DllImport("user32.dll")] public static extern void keybd_event(byte k,byte s,uint f,UIntPtr e);';[void][N.U]::SetProcessDPIAware();$z=[UIntPtr]::Zero;`;
+  const USER32 = `Add-Type -Name U -Namespace N -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();[DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y);[DllImport("user32.dll")] public static extern void mouse_event(uint f,uint x,uint y,int d,UIntPtr e);[DllImport("user32.dll")] public static extern void keybd_event(byte k,byte s,uint f,UIntPtr e);[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();[DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h,out uint p);';[void][N.U]::SetProcessDPIAware();$z=[UIntPtr]::Zero;`;
   const KEYS: Record<string, number> = {
     ctrl: 17, control: 17, shift: 16, alt: 18, win: 91, enter: 13, return: 13, tab: 9, esc: 27, escape: 27, space: 32, backspace: 8, delete: 46, del: 46, insert: 45,
     home: 36, end: 35, pageup: 33, pagedown: 34, left: 37, up: 38, right: 39, down: 40,
+  };
+  let lastFront = false;
+  /** PowerShell takes curly quotes for quotes as well. */
+  const quoted = (s: string) => `'${s.replace(/['‘’‚‛]/g, '$&$&')}'`;
+  const look = async () => {
+    await stepAside();
+    shot = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).bounds;
+    const image = await host.capture();
+    fresh = true;
+    return image;
   };
   const press = (combo: string) => {
     const codes = combo.toLowerCase().split('+').map((k) => k.trim()).map((k) =>
@@ -189,15 +204,46 @@ export const setUpJarvis = (host: Host) => {
     const flag = (c: number, up: number) => up | ((c >= 33 && c <= 46) || c === 91 ? 1 : 0);
     return [...codes.map((c) => `[N.U]::keybd_event(${c},0,${flag(c, 0)},$z);`), 'Start-Sleep -m 40;', ...[...codes].reverse().map((c) => `[N.U]::keybd_event(${c},0,${flag(c, 2)},$z);`)].join('');
   };
-  const input = async (script: string) => {
+  const TELEGRAM = '^(telegram|ayugram|kotatogram|64gram)';
+  const TO_FRONT = `$t=Get-Process|?{$_.ProcessName -match '${TELEGRAM}' -and $_.MainWindowHandle -ne 0}|select -First 1;if($t){[void](New-Object -ComObject WScript.Shell).AppActivate($t.Id);Start-Sleep -m 400};`;
+  /** Acts in the program in front and says which one that is. "not": does nothing in Telegram; "only": nothing anywhere else. */
+  const input = async (script: string, telegram: 'any' | 'not' | 'only' = 'any') => {
     if (!isWindows && !process.env.NOVA_TEST_INPUT) throw new Error('Windows only');
     await stepAside();
+    fresh = false;
+    let front = process.env.NOVA_TEST_INPUT ?? '';
     if (isWindows) {
-      const out = await powershell(USER32 + script, 20_000, false);
-      if (out !== '(no output)') throw new Error(out.slice(0, 500));
+      const guard = { any: '', not: `if($n -match '${TELEGRAM}'){exit};`, only: `if($n -notmatch '${TELEGRAM}'){exit};` }[telegram];
+      const out = await powershell(`${USER32}${telegram === 'only' ? TO_FRONT : ''}$i=[uint32]0;[void][N.U]::GetWindowThreadProcessId([N.U]::GetForegroundWindow(),[ref]$i);$n=(Get-Process -Id $i).ProcessName;'FRONT '+$n;${guard}${script}`, 20_000, false);
+      const seen = /^FRONT (.*)$/m.exec(out);
+      if (!seen || out.trim() !== seen[0].trim()) throw new Error(out.slice(0, 500));
+      front = seen[1].trim();
     }
+    const inTelegram = new RegExp(TELEGRAM, 'i').test(front);
+    if (telegram === 'not' && inTelegram) throw new Error('Not done: in Telegram only telegram_send may send. Use it, or press esc to leave.');
+    if (telegram === 'only' && !inTelegram) throw new Error(`Not done: Telegram is not in front but ${front || 'nothing'}.`);
+    lastFront = inTelegram;
     await wait(500);
     return 'Done. Take a screenshot to see the result.';
+  };
+
+  const paste = async (text: string, telegram: 'any' | 'only' = 'any') => {
+    const before = clipboard.readText();
+    host.ownClip(text);
+    clipboard.writeText(text);
+    try {
+      return await input(press('ctrl+v'), telegram);
+    } finally {
+      host.ownClip(before);
+      clipboard.writeText(before);
+    }
+  };
+  const mouse = (x: number, y: number, right = false, double = false) => {
+    const dip = { x: Math.round(shot.x + (x / 1000) * (shot.width - 1)), y: Math.round(shot.y + (y / 1000) * (shot.height - 1)) };
+    const at = isWindows ? screen.dipToScreenPoint(dip) : dip;
+    const [down, up] = right ? [8, 16] : [2, 4];
+    const once = `[N.U]::mouse_event(${down},0,0,0,$z);[N.U]::mouse_event(${up},0,0,0,$z);`;
+    return `[void][N.U]::SetCursorPos(${at.x},${at.y});Start-Sleep -m 80;${once}${double ? `Start-Sleep -m 60;${once}` : ''}`;
   };
 
   const tools: Record<string, (args: Args, file: string) => Promise<Answer>> = {
@@ -301,34 +347,93 @@ export const setUpJarvis = (host: Host) => {
       const command = String(args.command ?? '').trim();
       return command ? { text: await powershell(command, 600_000) } : { error: 'command is missing' };
     },
-    screenshot: async () => {
+    copy_files: async (args) => {
+      const files = (Array.isArray(args.paths) ? args.paths : []).map((f) => fullPath(f, places)).filter(Boolean);
+      const missing = files.find((f) => !fs.existsSync(f));
+      if (!files.length || missing) return { error: missing ? `Does not exist: ${missing}` : 'paths is missing' };
+      if (isWindows) {
+        const out = await powershell(`Set-Clipboard -LiteralPath ${files.map(quoted).join(',')}`, 20_000, false);
+        if (out !== '(no output)') return { error: out.slice(0, 500) };
+      }
+      return { text: `${files.length} file(s) are on the clipboard; paste them with keys ctrl+v.` };
+    },
+    telegram_open: async (args) => {
+      const to = String(args.to ?? '').trim();
+      if (!to) return { error: 'to is missing' };
+      if (isWindows && !app.getApplicationNameForProtocol('tg://')) return { error: 'Telegram Desktop is not installed on this computer.' };
+      const phone = /^\+[\d\s()-]{9,20}$/.test(to) ? to.replace(/\D/g, '') : '';
+      const user = /^(?:@|(?:https?:\/\/)?t\.me\/)([a-z]\w{3,31})\/?$/i.exec(to)?.[1];
       await stepAside();
-      shot = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).bounds;
-      return { image: await host.capture(), text: 'The screen. Positions for click go from 0 to 1000 across and down this picture.' };
+      if (isWindows) await shell.openExternal(phone ? `tg://resolve?phone=${phone}` : user ? `tg://resolve?domain=${user}` : 'tg://');
+      await wait(isWindows ? 2500 : 50);
+      draft = false;
+      if (!phone && !user) {
+        // Out of the open chat first, where the same keys would search inside it.
+        await input(`${press('esc')}Start-Sleep -m 250;${press('esc')}Start-Sleep -m 250;${press('ctrl+f')}`, 'only');
+        await paste(to, 'only');
+        await wait(isWindows ? 1500 : 50);
+      }
+      return {
+        image: await look(),
+        text: phone || user ? 'Check in the picture that the right chat is open.' : `Telegram searched for "${to}". Click the right chat in the list, then take a screenshot. If several fit or none does, ask the user which one.`,
+      };
+    },
+    play: async (args) => {
+      const what = String(args.what ?? '').trim();
+      if (!what) return { error: 'what is missing' };
+      if (args.site === 'instagram') {
+        const user = /^@([\w.]{1,30})$/.exec(what)?.[1];
+        await shell.openExternal(user ? `https://www.instagram.com/${user}/reels/` : `https://www.instagram.com/explore/search/keyword/?q=${encodeURIComponent(what)}`);
+        return { text: 'Instagram is open in the browser. Take a screenshot and click the right video.' };
+      }
+      const host = args.site === 'youtube_music' ? 'music.youtube.com' : 'www.youtube.com';
+      const given = /^[\w-]{11}$/.test(String(args.id ?? '')) ? String(args.id) : '';
+      const videos = given ? [] : await findVideos(what).catch(() => []);
+      const id = given || videos[0]?.id;
+      if (!id) {
+        await shell.openExternal(`https://www.youtube.com/results?search_query=${encodeURIComponent(what)}`);
+        return { text: 'The YouTube results are open in the browser, nothing is playing yet. Take a screenshot and click the right one.' };
+      }
+      await shell.openExternal(`https://${host}/watch?v=${id}`);
+      return { text: `Opened in the browser${videos[0] ? `: ${videos[0].title}` : ''}.${videos.length > 1 ? `\nIf that is not the one meant, play again with the id of another:\n${videos.slice(1, 8).map((v) => `${v.id} ${v.title}`).join('\n')}` : ''}` };
+    },
+    publish: async (args) => {
+      const [x, y] = [Number(args.x), Number(args.y)];
+      if (!(x >= 0 && x <= 1000 && y >= 0 && y <= 1000)) return { error: 'x and y must be 0 to 1000' };
+      await input(mouse(x, y), 'not');
+      await wait(2500);
+      return { image: await look(), text: 'Clicked. Check in the picture whether it was published before you say so.' };
+    },
+    telegram_send: async (args) => {
+      const [x, y] = [Number(args.x), Number(args.y)];
+      const point = args.x !== undefined && x >= 0 && x <= 1000 && y >= 0 && y <= 1000;
+      await input(point ? mouse(x, y) : press('enter'), 'only');
+      draft = false;
+      await wait(800);
+      return { image: await look(), text: 'Sent, if the picture shows it in the chat. Check that before you say so.' };
+    },
+    screenshot: async () => {
+      return { image: await look(), text: 'The screen. Positions for click go from 0 to 1000 across and down this picture.' };
     },
     click: async (args) => {
       const [x, y] = [Number(args.x), Number(args.y)];
       if (!(x >= 0 && x <= 1000 && y >= 0 && y <= 1000)) return { error: 'x and y must be 0 to 1000' };
-      const dip = { x: Math.round(shot.x + (x / 1000) * (shot.width - 1)), y: Math.round(shot.y + (y / 1000) * (shot.height - 1)) };
-      const at = isWindows ? screen.dipToScreenPoint(dip) : dip;
-      const [down, up] = args.button === 'right' ? [8, 16] : [2, 4];
-      const once = `[N.U]::mouse_event(${down},0,0,0,$z);[N.U]::mouse_event(${up},0,0,0,$z);`;
-      return { text: await input(`[void][N.U]::SetCursorPos(${at.x},${at.y});Start-Sleep -m 80;${once}${args.double ? `Start-Sleep -m 60;${once}` : ''}`) };
+      const script = mouse(x, y, args.button === 'right', !!args.double);
+      return { text: await input(script, draft ? 'not' : 'any') };
     },
     type: async (args) => {
       const text = String(args.text ?? '');
       if (!text) return { error: 'text is missing' };
-      const before = clipboard.readText();
-      host.ownClip(text);
-      clipboard.writeText(text);
-      try {
-        return { text: await input(press('ctrl+v')) };
-      } finally {
-        host.ownClip(before);
-        clipboard.writeText(before);
-      }
+      const done = await paste(text);
+      if (lastFront) draft = true;
+      return { text: done };
     },
-    keys: async (args) => ({ text: await input(press(String(args.keys ?? ''))) }),
+    keys: async (args) => {
+      const keys = String(args.keys ?? '').toLowerCase();
+      const done = await input(press(keys), /enter|return/.test(keys) ? 'not' : 'any');
+      if (lastFront) draft = /v$/.test(keys) || (draft && !/esc/.test(keys));
+      return { text: done };
+    },
   };
 
   const mine = (event: Electron.IpcMainInvokeEvent) => event.sender === host.main()?.webContents;
@@ -356,7 +461,9 @@ export const setUpJarvis = (host: Host) => {
     if (!mine(event)) return { error: 'refused' };
     const level = levelOf(tool, args, places);
     if (level === 'never') return { error: tools[tool] ? 'secret' : `There is no tool "${tool}".` };
-    if (!approved && (level === 'risky' || (level === 'change' && !free) || (level === 'screen' && !screenAllowed))) {
+    // What is agreed to has to be what the picture shows.
+    if (level === 'send' && !fresh) return { error: 'Take a screenshot first, so that the user can see what is about to go out.' };
+    if (!approved && (level === 'risky' || level === 'send' || (level === 'change' && !free) || (level === 'screen' && !screenAllowed))) {
       back();
       return { ask: level };
     }
@@ -374,6 +481,7 @@ export const setUpJarvis = (host: Host) => {
   /** While a task runs, Ctrl+Alt+J ends it from any program. */
   ipcMain.on('jarvis-busy', (_event, on: boolean) => {
     screenAllowed = false;
+    fresh = false;
     globalShortcut.unregister('CommandOrControl+Alt+J');
     if (on) {
       globalShortcut.register('CommandOrControl+Alt+J', () => {

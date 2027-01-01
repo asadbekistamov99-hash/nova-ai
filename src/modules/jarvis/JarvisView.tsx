@@ -43,9 +43,10 @@ export const JarvisView: React.FC = () => {
   const list = useRef<HTMLDivElement>(null);
 
   useEffect(() => void desktop()?.jarvis?.info().then((i) => i?.profile && setProfile(i.profile)), []);
-  useEffect(() => {
+  const down = () => {
     if (list.current) list.current.scrollTop = list.current.scrollHeight;
-  }, [log, note, ask]);
+  };
+  useEffect(down, [log, note, ask]);
 
   const learn = async () => {
     setLearning(true);
@@ -97,7 +98,7 @@ export const JarvisView: React.FC = () => {
             <p className="text-sm text-slate-300">{t('jarvis.intro')}</p>
             <p className="text-[11px] text-slate-400">{t('jarvis.modeHint')} {t('jarvis.learnHint')}</p>
             <div className="flex flex-col items-start gap-2">
-              {[1, 2, 3].map((n) => (
+              {[1, 2, 3, 4].map((n) => (
                 <button key={n} type="button" onClick={() => setInput(t(`jarvis.example${n}`))} className={`${chip(false)} text-left`}>{t(`jarvis.example${n}`)}</button>
               ))}
             </div>
@@ -111,9 +112,10 @@ export const JarvisView: React.FC = () => {
           ))}
         {ask && (
           <div role="alertdialog" aria-label={t(`jarvis.tools.${ask.tool}`)} className={`rounded-xl border p-3 text-xs ${ask.level === 'change' ? 'border-nova-cyan/50 bg-[#091530]' : 'border-amber-500/60 bg-amber-950/50'}`}>
-            <p className="flex items-center gap-2 font-semibold text-white">{ask.level !== 'change' && <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0" />}{t({ change: 'jarvis.askChange', risky: 'jarvis.askRisky', screen: 'jarvis.askScreen' }[ask.level])}</p>
+            <p className="flex items-center gap-2 font-semibold text-white">{ask.level !== 'change' && <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0" />}{t(ask.tool === 'publish' ? 'jarvis.askPublish' : { change: 'jarvis.askChange', risky: 'jarvis.askRisky', screen: 'jarvis.askScreen', send: 'jarvis.askSend' }[ask.level])}</p>
             <p className="mt-2 text-slate-300">{t(`jarvis.tools.${ask.tool}`)}</p>
             {ask.detail && <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-black/40 p-2 font-mono text-[11px] text-slate-100 select-text">{ask.detail}</pre>}
+            {ask.image && <img onLoad={down} src={ask.image} alt={t('jarvis.sendPicture')} className="mt-2 max-h-72 rounded-lg border border-nova-border" />}
             <div className="mt-3 flex gap-2">
               <button type="button" onClick={() => answerJarvis(true)} className="px-4 py-1.5 rounded-lg bg-nova-cyan text-slate-950 font-bold">{t('jarvis.allow')}</button>
               <button type="button" onClick={() => answerJarvis(false)} className="px-4 py-1.5 rounded-lg border border-slate-500 text-slate-100">{t('jarvis.deny')}</button>

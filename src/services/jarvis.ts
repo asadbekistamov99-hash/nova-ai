@@ -17,7 +17,7 @@ export interface JarvisItem {
   state?: 'run' | 'done' | 'failed' | 'denied';
   output?: string;
 }
-export interface JarvisAsk { level: 'change' | 'risky' | 'screen'; tool: string; detail: string }
+export interface JarvisAsk { level: 'change' | 'risky' | 'screen' | 'send'; tool: string; detail: string; image?: string }
 
 export const JARVIS_LOG = 'jarvis.log';
 export const JARVIS_BUSY = 'jarvis.busy';
@@ -26,7 +26,7 @@ export const JARVIS_NOTE = 'jarvis.note';
 export const JARVIS_ASK = 'jarvis.ask';
 
 const MAX_STEPS = 40;
-const KNOWN = ['system_info', 'list_folder', 'find_files', 'read_file', 'write_file', 'edit_file', 'make_folder', 'move', 'delete', 'open', 'run', 'screenshot', 'click', 'type', 'keys'];
+const KNOWN = ['system_info', 'list_folder', 'find_files', 'read_file', 'write_file', 'edit_file', 'make_folder', 'move', 'delete', 'open', 'run', 'screenshot', 'click', 'type', 'keys', 'copy_files', 'telegram_open', 'telegram_send', 'play', 'publish'];
 const SCHEMA = {
   type: 'object', required: ['say', 'tool', 'args'],
   properties: { say: { type: 'string' }, tool: { type: 'string', enum: [...KNOWN, 'done'] }, args: { type: 'object' } },
@@ -78,6 +78,15 @@ delete {"path"} - to the recycle bin
 open {"target"} - a program by its name, a file, a folder or a web address
 run {"command"} - Windows PowerShell 5.1, without input from the user
 screenshot {} - see the screen; click {"x", "y", "button": "left|right", "double": false} - x and y from 0 to 1000 across and down the last screenshot; type {"text"}; keys {"keys": "ctrl+s"}
+copy_files {"paths": ["..."]} - puts files on the clipboard, to paste into a program with keys ctrl+v
+telegram_open {"to"} - Telegram Desktop: opens the chat of an @username or a +phone number, or searches for a name; shows the screen
+telegram_send {"to": "name at the top of the open chat", "what": "short description"} - sends what stands ready, after the user has agreed; with "x" and "y" it clicks there instead of pressing Enter
+play {"what", "site": "youtube|youtube_music|instagram", "id": "optional"} - finds a video or a song and plays it in the browser; on Instagram it opens the search or the @user
+publish {"where", "what", "x", "y"} - the last click that makes something public or sends it, in any program or site, after the user has agreed
+
+Uploading a video: find the file first. Ask for the title and who may see it if the user did not say. YouTube: open https://www.youtube.com/upload ; Instagram: open https://www.instagram.com and press Create. Take screenshots as you go; press the button that picks a file, and in the Windows file window type the full path with backslashes, then keys enter. Fill in only what the user said; questions such as "made for kids" are the user's to answer. If the site asks to sign in, finish and ask the user to do it. The last button (Publish, Save, Share, Post, Send) is only ever pressed with publish, right after a screenshot, never with click or keys. Upload only the user's own files.
+
+Sending in Telegram: telegram_open; when it searched for a name, click the right chat and look at the name at the top of it. Then type the text exactly as the user said it, or find the file, video or GIF with find_files, copy_files, keys ctrl+v, and type a caption if wanted. Take a screenshot, check the chat and the message, then telegram_send. A GIF that is not a file: type "@gif words", take a screenshot, and telegram_send with x and y of the GIF. One chat for each telegram_send. Gifts that cost Stars or money: open the gift window, then finish and leave choosing payment and paying to the user.
 
 Rules:
 - Write paths with forward slashes: C:/Users/... In JSON, escape quotes and line breaks.
@@ -211,6 +220,11 @@ const detailOf = (tool: string, args: Record<string, unknown>): string => {
     case 'find_files': return [args.name, args.contains && `"${s(args.contains)}"`, args.path].filter(Boolean).map(s).join(' · ');
     case 'write_file': return `${s(args.path)}\n${s(args.content)}`;
     case 'edit_file': return `${s(args.path)}\n- ${s(args.find)}\n+ ${s(args.replace)}`;
+    case 'copy_files': return Array.isArray(args.paths) ? args.paths.map(s).join('\n') : '';
+    case 'telegram_open': return s(args.to);
+    case 'play': return [args.what, args.site].filter(Boolean).map(s).join(' · ');
+    case 'publish': return `${s(args.where)}\n${s(args.what)}`;
+    case 'telegram_send': return `${s(args.to)}\n${s(args.what)}`;
     case 'click': return `${s(args.x)}, ${s(args.y)}`;
     case 'type': return s(args.text);
     case 'keys': return s(args.keys);
@@ -284,7 +298,7 @@ export const askJarvis = async (task: string) => {
       let answer = await api.jarvis.do(tool, sent, getSettings().jarvisFree, false);
       if (answer.ask && !signal.aborted) {
         setRobotState('IDLE');
-        if (await agree({ level: answer.ask, tool, detail })) {
+        if (await agree({ level: answer.ask, tool, detail, ...(answer.ask === 'send' ? { image: [...ownTalk].reverse().find((m) => m.images)?.images?.[0] } : {}) })) {
           setRobotState('PROCESSING');
           answer = await api.jarvis.do(tool, sent, getSettings().jarvisFree, true);
         } else {

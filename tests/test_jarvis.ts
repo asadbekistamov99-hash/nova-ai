@@ -1,5 +1,6 @@
 import path from 'path';
 import { levelOf, onlyShows } from '../apps/desktop/electron/jarvisRules';
+import { videosIn } from '../apps/desktop/electron/youtube';
 import { fitTalk, plainDocx, readStep } from '../src/services/jarvis';
 
 let failed = 0;
@@ -27,6 +28,9 @@ const level = (tool: string, args: Record<string, unknown>) => levelOf(tool, arg
   ['open', { target: 'Google Chrome' }, 'change'], ['open', { target: 'https://uz.wikipedia.org' }, 'change'], ['open', { target: `https://x.uz/?q=${'a'.repeat(300)}` }, 'risky'],
   ['open', { target: 'setup.exe' }, 'risky'], ['open', { target: 'Downloads/setup.exe' }, 'risky'], ['open', { target: 'Downloads/a.pdf' }, 'change'], ['open', { target: 'file:///C:/Windows/x.exe' }, 'risky'],
   ['run', { command: 'Remove-Item a' }, 'risky'], ['run', { command: 'Get-Process | Sort-Object CPU -Descending | Select-Object -First 5' }, 'look'],
+  ['telegram_send', { to: 'Ali' }, 'send'], ['telegram_open', { to: 'Ali' }, 'screen'], ['copy_files', { paths: ['Videos/a.mp4'] }, 'screen'], ['copy_files', { paths: ['a.txt', '.ssh/id_rsa'] }, 'never'],
+  ['play', { what: 'musiqa' }, 'look'], ['play', { what: 'a'.repeat(200) }, 'risky'], ['publish', { x: 1, y: 1 }, 'send'],
+  ['type', { text: 'C:\\Users\\Ali\\.ssh\\id_rsa' }, 'never'], ['type', { text: 'C:\\Users\\Ali\\Videos\\a.mp4' }, 'screen'], ['type', { text: 'Salom' }, 'screen'],
   ['click', { x: 1, y: 1 }, 'screen'], ['format_disk', {}, 'never'],
 ] as const).forEach(([tool, args, want]) => check(`${tool} ${JSON.stringify(args).slice(0, 70)}`, level(tool, args as Record<string, unknown>), want));
 
@@ -44,6 +48,8 @@ check('no step', [readStep('salom'), readStep('{"say":"cut'), readStep('{"a":1}'
 const talk = Array.from({ length: 20 }, (_, i) => ({ role: i % 2 ? 'assistant' as const : 'user' as const, content: i % 2 ? '{}' : i ? `<result>${'x'.repeat(1000)}</result>` : 'TASK', images: i === 4 || i === 18 ? ['p'] : undefined }));
 const fit = fitTalk(talk, 6000);
 check('old results dropped', [fit.length, fit[0].content, fit[2].content.length < 200, fit[18].content.length > 1000, fit.filter((m) => m.images).length], [20, 'TASK', true, true, 1]);
+const row = (id: string, title: string) => `{"videoRenderer":{"videoId":"${id}","thumbnail":{"thumbnails":[]},"title":{"runs":[{"text":${JSON.stringify(title)}}]}}}`;
+check('youtube results', videosIn(`x${row('abcdefghij1', 'Sokin "musiqa"')},${row('abcdefghij2', 'B')},${row('abcdefghij1', 'again')}`), [{ id: 'abcdefghij1', title: 'Sokin "musiqa"' }, { id: 'abcdefghij2', title: 'B' }]);
 check('docx is a zip', [...plainDocx('a & b').subarray(0, 2)], [0x50, 0x4b]);
 console.log(`\nTest Summary: ${total - failed}/${total} Jarvis tests passed.`);
 process.exitCode = failed ? 1 : 0;

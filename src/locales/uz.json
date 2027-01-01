@@ -601,7 +601,7 @@
     "fresh": "Yangi vazifa",
     "modeAsk": "Har amalni so'rasin",
     "modeFree": "O'zi bajarsin",
-    "modeHint": "O'chirish, buyruq ishga tushirish va ekranni boshqarish har doim so'raladi.",
+    "modeHint": "O'chirish, buyruq ishga tushirish, ekranni boshqarish va xabar yuborish har doim so'raladi.",
     "learn": "Noutbukni o'rganish",
     "relearn": "Qayta o'rganish",
     "learning": "Noutbuk o'rganilmoqda...",
@@ -637,10 +637,19 @@
       "screenshot": "Ekranni ko'rish",
       "click": "Sichqonchani bosish",
       "type": "Matn yozish",
-      "keys": "Tugma bosish"
+      "keys": "Tugma bosish",
+      "copy_files": "Faylni nusxalash",
+      "telegram_open": "Telegram chatini ochish",
+      "telegram_send": "Telegramda yuborish",
+      "play": "Video yoki musiqa qo'yish",
+      "publish": "E'lon qilish"
     },
     "example1": "Noutbukim holatini tahlil qil: disk, xotira, nima sekinlashtiryapti",
     "example2": "Yuklanmalar papkasini turlari bo'yicha tartibga sol",
-    "example3": "Hujjatlarimdan so'nggi Word faylni topib, qisqacha mazmunini yoz"
+    "example3": "Hujjatlarimdan so'nggi Word faylni topib, qisqacha mazmunini yoz",
+    "askSend": "Rasmga qarang: chat va xabar to'g'rimi? Yuboraymi?",
+    "sendPicture": "Yuborilishidan oldin Telegram ko'rinishi",
+    "askPublish": "Rasmga qarang: hammasi to'g'rimi? Shuni e'lon qilaymi?",
+    "example4": "YouTube'dan sokin musiqa qo'y"
   }
 }

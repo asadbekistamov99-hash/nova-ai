@@ -601,7 +601,7 @@
     "fresh": "New task",
     "modeAsk": "Ask before each change",
     "modeFree": "Work on its own",
-    "modeHint": "Deleting, running commands and controlling the screen are always asked about.",
+    "modeHint": "Deleting, running commands, controlling the screen and sending messages are always asked about.",
     "learn": "Learn this laptop",
     "relearn": "Learn again",
     "learning": "Learning the laptop...",
@@ -637,10 +637,19 @@
       "screenshot": "Look at the screen",
       "click": "Mouse click",
       "type": "Type text",
-      "keys": "Press keys"
+      "keys": "Press keys",
+      "copy_files": "Copy file",
+      "telegram_open": "Open Telegram chat",
+      "telegram_send": "Send in Telegram",
+      "play": "Play video or music",
+      "publish": "Publish"
     },
     "example1": "Analyse my laptop: disk, memory, what slows it down",
     "example2": "Sort my Downloads folder by kind",
-    "example3": "Find my latest Word file in Documents and sum it up"
+    "example3": "Find my latest Word file in Documents and sum it up",
+    "askSend": "Look at the picture: are the chat and the message right? Shall I send it?",
+    "sendPicture": "Telegram before sending",
+    "askPublish": "Look at the picture: is everything right? Shall I publish it?",
+    "example4": "Play calm music on YouTube"
   }
 }
