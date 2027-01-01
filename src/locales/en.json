@@ -24,7 +24,8 @@
     "settings": "Settings",
     "test_master": "Test Master",
     "dashboard": "Overview",
-    "look": "Personalize"
+    "look": "Personalize",
+    "jarvis": "Jarvis"
   },
   "dashboard": {
     "heroTitlePrefix": "Speak or ",
@@ -590,5 +591,56 @@
       "list": "The list of installed files is missing",
       "busy": "Please wait"
     }
+  },
+  "jarvis": {
+    "title": "Jarvis",
+    "intro": "Write or say a task and I carry it out step by step: I find, read and write files, open programs and run commands.",
+    "placeholder": "Give Jarvis a task...",
+    "send": "Send",
+    "stop": "Stop",
+    "fresh": "New task",
+    "modeAsk": "Ask before each change",
+    "modeFree": "Work on its own",
+    "modeHint": "Deleting, running commands and controlling the screen are always asked about.",
+    "learn": "Learn this laptop",
+    "relearn": "Learn again",
+    "learning": "Learning the laptop...",
+    "learned": "Learned: {{files}} files, {{programs}} programs ({{date}})",
+    "notLearned": "The laptop has not been learned yet",
+    "learnHint": "Learning happens on this computer. Its summary goes to the chosen AI service when you give a task.",
+    "thinking": "Thinking...",
+    "waiting": "Service limit: waiting {{s}} seconds...",
+    "allow": "Allow",
+    "deny": "No",
+    "askChange": "Shall I do this?",
+    "askRisky": "Careful: this may be impossible to undo. Shall I do it?",
+    "askScreen": "May I see the screen and control the mouse and keyboard during this task? Pictures of the screen go to the AI service. Ctrl+Alt+J stops at once.",
+    "denied": "Refused",
+    "stopped": "Stopped.",
+    "steps": "That took too many steps, so I stopped. Write \"continue\" to go on.",
+    "confused": "The model did not answer in a usable way. Try a stronger model.",
+    "secret": "A file with passwords or keys: not opened",
+    "desktopOnly": "Jarvis works only in the desktop app.",
+    "what": "What shall I do?",
+    "tools": {
+      "system_info": "System information",
+      "list_folder": "Look into folder",
+      "find_files": "Search files",
+      "read_file": "Read file",
+      "write_file": "Write file",
+      "edit_file": "Change file",
+      "make_folder": "Create folder",
+      "move": "Move",
+      "delete": "Delete to recycle bin",
+      "open": "Open",
+      "run": "Command (PowerShell)",
+      "screenshot": "Look at the screen",
+      "click": "Mouse click",
+      "type": "Type text",
+      "keys": "Press keys"
+    },
+    "example1": "Analyse my laptop: disk, memory, what slows it down",
+    "example2": "Sort my Downloads folder by kind",
+    "example3": "Find my latest Word file in Documents and sum it up"
   }
 }

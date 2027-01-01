@@ -2,6 +2,10 @@ export interface OcrWord { text: string; x0: number; x1: number; h: number }
 
 export interface PointerPart { size: number; pixels: Uint8Array; tip?: [number, number] }
 
+export interface JarvisProfile { at: number; files: number; programs: number; text: string }
+/** ask: nothing was done yet, the user has to agree first. */
+export interface JarvisAnswer { ask?: 'change' | 'risky' | 'screen'; text?: string; error?: string; image?: string; bytes?: Uint8Array; name?: string }
+
 export interface SetupInfo { removing: boolean; update: boolean; dir: string; size: number; free: number | null; locale: string; version: string }
 
 interface DesktopApi {
@@ -16,6 +20,15 @@ interface DesktopApi {
     launch(): void;
     close(): void;
     onProgress(callback: (part: number) => void): () => void;
+  };
+  jarvis: {
+    info(): Promise<{ home: string; folders: Record<string, string>; profile: JarvisProfile | null }>;
+    learn(): Promise<JarvisProfile | null>;
+    do(tool: string, args: unknown, free: boolean, approved: boolean): Promise<JarvisAnswer>;
+    busy(on: boolean): void;
+    back(): void;
+    stop(): void;
+    onStopped(callback: () => void): () => void;
   };
   look: {
     info(): Promise<{ mouseSpeed: number; canUndo: boolean }>;

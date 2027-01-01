@@ -6,6 +6,7 @@ import { CommandBar } from './components/command/CommandBar';
 import { Dashboard } from './pages/Dashboard';
 import { Settings } from './pages/Settings';
 import { AskAiView } from './modules/ask-ai/AskAiView';
+import { JarvisView } from './modules/jarvis/JarvisView';
 import { ScreenshotAiView, showScreenshot } from './modules/screenshot-ai/ScreenshotAiView';
 import { TranslateView } from './modules/translate/TranslateView';
 import { RewriteView } from './modules/rewrite/RewriteView';
@@ -76,6 +77,8 @@ export const App: React.FC = () => {
     switch (activeModule) {
       case 'ask_ai':
         return <AskAiView />;
+      case 'jarvis':
+        return <JarvisView />;
       case 'screenshot_ai':
         return <ScreenshotAiView />;
       case 'translate':

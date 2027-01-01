@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 export type NavModule =
   | 'dashboard'
   | 'ask_ai'
+  | 'jarvis'
   | 'screenshot_ai'
   | 'translate'
   | 'rewrite'

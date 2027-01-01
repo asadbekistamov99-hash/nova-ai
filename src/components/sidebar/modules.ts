@@ -1,5 +1,5 @@
 import type React from 'react';
-import { Crop, ClipboardList, FileText, GraduationCap, Languages, ListChecks, MessageSquare, Mic, Palette, PenTool, ScanText, Users } from 'lucide-react';
+import { BrainCircuit, Crop, ClipboardList, FileText, GraduationCap, Languages, ListChecks, MessageSquare, Mic, Palette, PenTool, ScanText, Users } from 'lucide-react';
 import { NavModule } from '../../stores/useNavigationStore';
 
 interface ModuleItem {
@@ -10,6 +10,7 @@ interface ModuleItem {
 
 export const MODULE_LIST: ModuleItem[] = [
   { id: 'ask_ai', labelKey: 'modules.ask_ai', icon: MessageSquare },
+  { id: 'jarvis', labelKey: 'modules.jarvis', icon: BrainCircuit },
   { id: 'screenshot_ai', labelKey: 'modules.screenshot_ai', icon: Crop },
   { id: 'translate', labelKey: 'modules.translate', icon: Languages },
   { id: 'rewrite', labelKey: 'modules.rewrite', icon: PenTool },

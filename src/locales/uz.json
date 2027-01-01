@@ -24,7 +24,8 @@
     "settings": "Sozlamalar",
     "test_master": "Test Ustasi",
     "dashboard": "Bosh sahifa",
-    "look": "Bezak"
+    "look": "Bezak",
+    "jarvis": "Jarvis"
   },
   "dashboard": {
     "heroTitlePrefix": "Gapiring yoki ",
@@ -590,5 +591,56 @@
       "list": "O'rnatilgan fayllar ro'yxati topilmadi",
       "busy": "Biroz kuting"
     }
+  },
+  "jarvis": {
+    "title": "Jarvis",
+    "intro": "Vazifani yozing yoki ayting: men uni qadamma-qadam o'zim bajaraman. Fayllarni topaman, o'qiyman, yozaman, dasturlarni ochaman, buyruqlarni ishga tushiraman.",
+    "placeholder": "Jarvisga vazifa bering...",
+    "send": "Yuborish",
+    "stop": "To'xtatish",
+    "fresh": "Yangi vazifa",
+    "modeAsk": "Har amalni so'rasin",
+    "modeFree": "O'zi bajarsin",
+    "modeHint": "O'chirish, buyruq ishga tushirish va ekranni boshqarish har doim so'raladi.",
+    "learn": "Noutbukni o'rganish",
+    "relearn": "Qayta o'rganish",
+    "learning": "Noutbuk o'rganilmoqda...",
+    "learned": "O'rganildi: {{files}} ta fayl, {{programs}} ta dastur ({{date}})",
+    "notLearned": "Noutbuk hali o'rganilmagan",
+    "learnHint": "O'rganish kompyuterning o'zida bo'ladi. Xulosasi vazifa berganingizda tanlangan AI xizmatiga yuboriladi.",
+    "thinking": "O'ylayapman...",
+    "waiting": "Xizmat limiti: {{s}} soniya kutaman...",
+    "allow": "Ruxsat beraman",
+    "deny": "Yo'q",
+    "askChange": "Shu amalni bajaraymi?",
+    "askRisky": "Diqqat: bu amalni ortga qaytarib bo'lmasligi mumkin. Bajaraymi?",
+    "askScreen": "Shu vazifa davomida ekranni ko'rib, sichqoncha va klaviaturani boshqarishimga ruxsat berasizmi? Ekran rasmi AI xizmatiga yuboriladi. Ctrl+Alt+J darhol to'xtatadi.",
+    "denied": "Rad etildi",
+    "stopped": "To'xtatildi.",
+    "steps": "Juda ko'p qadam bo'ldi, to'xtadim. Davom etishim uchun \"davom et\" deb yozing.",
+    "confused": "Model tushunarli javob bermadi. Kuchliroq model tanlab ko'ring.",
+    "secret": "Parol va kalitlar saqlanadigan fayl: ochilmaydi",
+    "desktopOnly": "Jarvis faqat kompyuter ilovasida ishlaydi.",
+    "what": "Nima qilay?",
+    "tools": {
+      "system_info": "Tizim ma'lumoti",
+      "list_folder": "Papkani ko'rish",
+      "find_files": "Fayl qidirish",
+      "read_file": "Faylni o'qish",
+      "write_file": "Fayl yozish",
+      "edit_file": "Faylni o'zgartirish",
+      "make_folder": "Papka yaratish",
+      "move": "Ko'chirish",
+      "delete": "Savatga o'chirish",
+      "open": "Ochish",
+      "run": "Buyruq (PowerShell)",
+      "screenshot": "Ekranni ko'rish",
+      "click": "Sichqonchani bosish",
+      "type": "Matn yozish",
+      "keys": "Tugma bosish"
+    },
+    "example1": "Noutbukim holatini tahlil qil: disk, xotira, nima sekinlashtiryapti",
+    "example2": "Yuklanmalar papkasini turlari bo'yicha tartibga sol",
+    "example3": "Hujjatlarimdan so'nggi Word faylni topib, qisqacha mazmunini yoz"
   }
 }

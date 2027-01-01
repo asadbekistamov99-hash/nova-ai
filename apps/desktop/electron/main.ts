@@ -7,6 +7,7 @@ import path from 'path';
 import fs from 'fs';
 import WordExtractor from 'word-extractor';
 import { applyNotchSettings, hideNotchForCapture, setUpNotch } from './notch';
+import { setUpJarvis } from './jarvis';
 import { disposeOcr, recognise } from './ocr';
 
 let mainWindow: BrowserWindow | null = null;
@@ -310,6 +311,7 @@ app.whenReady().then(() => {
     }
   });
   setUpNotch({ load: loadPage, main: () => mainWindow, showMain: showWindow, settings: () => shell });
+  setUpJarvis({ main: () => mainWindow, show: showWindow, capture: captureScreen, ownClip: (text) => { lastClip = text; } });
   createWindow();
   createTray();
 

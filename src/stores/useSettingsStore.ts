@@ -33,6 +33,8 @@ export interface SettingsState {
   experiential_api_key: string;
   /** Never a paid model with that key. */
   experientialFreeOnly: boolean;
+  /** Jarvis changes files without asking; what cannot be taken back is always asked. */
+  jarvisFree: boolean;
 }
 
 const DEFAULT_SETTINGS: SettingsState = {
@@ -57,6 +59,7 @@ const DEFAULT_SETTINGS: SettingsState = {
   claude_api_key: '',
   experiential_api_key: '',
   experientialFreeOnly: true,
+  jarvisFree: false,
 };
 
 let currentSettings: SettingsState = { ...DEFAULT_SETTINGS };

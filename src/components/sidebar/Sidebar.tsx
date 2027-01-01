@@ -11,8 +11,8 @@ export const Sidebar: React.FC = () => {
   const { activeModule, navigateTo } = useNavigation();
 
   return (
-    <aside className="w-64 h-[calc(100vh-2.75rem)] bg-nova-sidebar/95 border-r border-nova-border flex flex-col justify-between py-3 px-3 select-none z-40">
-      <div className="flex flex-col gap-1.5">
+    <aside className="w-64 h-[calc(100vh-2.75rem)] bg-nova-sidebar/95 border-r border-nova-border flex flex-col justify-between gap-2 py-3 px-3 select-none z-40">
+      <div className="flex flex-col gap-1.5 min-h-0 overflow-y-auto">
         {/* Dashboard / Home shortcut button */}
         <button
           onClick={() => navigateTo('dashboard')}
