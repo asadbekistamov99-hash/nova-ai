@@ -165,7 +165,7 @@ export const setUpJarvis = (host: Host) => {
 
   const backup = (file: string) => {
     if (!fs.existsSync(file)) return '';
-    const folder = path.join(places.home, 'Jarvis backup');
+    const folder = path.join(places.home, 'Nova backup');
     fs.mkdirSync(folder, { recursive: true });
     const copy = path.join(folder, `${new Date().toISOString().replace(/[:.]/g, '-')} ${path.basename(file)}`);
     fs.copyFileSync(file, copy);
@@ -477,6 +477,7 @@ export const setUpJarvis = (host: Host) => {
     }
   });
   ipcMain.on('jarvis-back', back);
+  ipcMain.on('jarvis-show', host.show);
   ipcMain.on('jarvis-stop', stop);
   /** While a task runs, Ctrl+Alt+J ends it from any program. */
   ipcMain.on('jarvis-busy', (_event, on: boolean) => {

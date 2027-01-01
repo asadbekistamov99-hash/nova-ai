@@ -25,7 +25,7 @@
     "test_master": "Test Ustasi",
     "dashboard": "Bosh sahifa",
     "look": "Bezak",
-    "jarvis": "Jarvis"
+    "jarvis": "Nova AI"
   },
   "dashboard": {
     "heroTitlePrefix": "Gapiring yoki ",
@@ -593,9 +593,9 @@
     }
   },
   "jarvis": {
-    "title": "Jarvis",
+    "title": "Nova AI",
     "intro": "Vazifani yozing yoki ayting: men uni qadamma-qadam o'zim bajaraman. Fayllarni topaman, o'qiyman, yozaman, dasturlarni ochaman, buyruqlarni ishga tushiraman.",
-    "placeholder": "Jarvisga vazifa bering...",
+    "placeholder": "Novaga vazifa bering...",
     "send": "Yuborish",
     "stop": "To'xtatish",
     "fresh": "Yangi vazifa",
@@ -620,7 +620,7 @@
     "steps": "Juda ko'p qadam bo'ldi, to'xtadim. Davom etishim uchun \"davom et\" deb yozing.",
     "confused": "Model tushunarli javob bermadi. Kuchliroq model tanlab ko'ring.",
     "secret": "Parol va kalitlar saqlanadigan fayl: ochilmaydi",
-    "desktopOnly": "Jarvis faqat kompyuter ilovasida ishlaydi.",
+    "desktopOnly": "Nova faqat kompyuter ilovasida ishlaydi.",
     "what": "Nima qilay?",
     "tools": {
       "system_info": "Tizim ma'lumoti",
@@ -650,6 +650,24 @@
     "askSend": "Rasmga qarang: chat va xabar to'g'rimi? Yuboraymi?",
     "sendPicture": "Yuborilishidan oldin Telegram ko'rinishi",
     "askPublish": "Rasmga qarang: hammasi to'g'rimi? Shuni e'lon qilaymi?",
-    "example4": "YouTube'dan sokin musiqa qo'y"
+    "example4": "YouTube'dan sokin musiqa qo'y",
+    "ears": {
+      "off": "\"Hey Nova\" o'chirilgan",
+      "starting": "Tinglashga tayyorlanmoqda...",
+      "on": "\"Hey Nova\" deb chaqiring. To'xtatish: \"Stop Nova\"",
+      "mic": "Mikrofon topilmadi yoki unga ruxsat yo'q",
+      "failed": "Ovozli chaqiruv ishga tushmadi"
+    },
+    "talk": {
+      "listening": "Eshityapman, gapiring...",
+      "understanding": "Tushunyapman...",
+      "working": "Bajaryapman. To'xtatish: \"Stop Nova\"",
+      "speaking": "Javob beryapman..."
+    },
+    "wakeHint": "Chaqiruv so'zi shu kompyuterning o'zida aniqlanadi. Faqat chaqirganingizdan keyingi gap matnga aylantirish uchun Gemini yoki OpenAI'ga yuboriladi.",
+    "speaks": "Ovozli javob",
+    "speaksHint": "Javobni Gemini ovozi o'qiydi, buning uchun javob matni unga yuboriladi. U bo'lmasa, Windows ovozi.",
+    "sayScreen": "Ekranni boshqarishimga ruxsat berasizmi?",
+    "sayClick": "Buni ekrandagi tugma bilan tasdiqlang."
   }
 }

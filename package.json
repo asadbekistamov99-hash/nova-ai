@@ -12,7 +12,7 @@
     "electron:dev": "concurrently -k \"vite\" \"wait-on tcp:5173 && npm run compile:electron && electron .\"",
     "electron:build": "npm run build && electron-builder",
     "start": "vite",
-    "test": "npm run test:unit -- router && npm run test:unit -- parser && npm run test:unit -- translit && npm run test:unit -- clips && npm run test:unit -- study && npm run test:unit -- notch && npm run test:unit -- jarvis",
+    "test": "npm run test:unit -- router && npm run test:unit -- parser && npm run test:unit -- translit && npm run test:unit -- clips && npm run test:unit -- study && npm run test:unit -- notch && npm run test:unit -- jarvis && npm run test:unit -- voice",
     "test:unit": "node tests/run.cjs"
   },
   "dependencies": {
@@ -40,6 +40,7 @@
     "concurrently": "^9.1.2",
     "electron": "^34.3.0",
     "electron-builder": "^25.1.8",
+    "onnxruntime-web": "^1.31.1",
     "postcss": "^8.5.3",
     "qrcode": "^1.5.4",
     "tailwindcss": "^3.4.17",

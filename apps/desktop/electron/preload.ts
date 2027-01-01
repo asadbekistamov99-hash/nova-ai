@@ -41,6 +41,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     do: (tool: string, args: unknown, free: boolean, approved: boolean) => ipcRenderer.invoke('jarvis-do', tool, args, free, approved),
     busy: (on: boolean) => ipcRenderer.send('jarvis-busy', on),
     back: () => ipcRenderer.send('jarvis-back'),
+    show: () => ipcRenderer.send('jarvis-show'),
     stop: () => ipcRenderer.send('jarvis-stop'),
     onStopped: on<void>('jarvis-stopped'),
   },

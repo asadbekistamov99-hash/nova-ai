@@ -3,6 +3,7 @@ import { askChat } from './chat';
 import { desktop } from './desktop';
 import { IntentRouter } from './intentRouter';
 import { askJarvis } from './jarvis';
+import { CALLED } from './talk';
 import { putKept } from './useAiTask';
 
 /** What stands after ":" is the material; "this" / "buni" means the clipboard. */
@@ -17,11 +18,11 @@ const material = async (command: string): Promise<string> => {
 
 /** Opens the module a command belongs to and fills in what the command says. */
 export const runCommand = async (command: string) => {
-  // "Jarvis, ..." from anywhere, or anything said while its screen is open.
-  const called = /^\s*(?:hey |ey |эй )?(?:jarvis|jarviz|djarvis|джарвис|жарвис)[\s,.!:]*([\s\S]*)$/i.exec(command);
-  if (called || getActiveModule() === 'jarvis') {
+  // "Nova, ..." from anywhere, or anything said while its screen is open.
+  if (CALLED.test(command) || getActiveModule() === 'jarvis') {
     navigateTo('jarvis');
-    return askJarvis(called ? called[1] : command);
+    askJarvis(command.replace(CALLED, ''));
+    return;
   }
   // The material after ":" must not decide where the command goes.
   const head = IntentRouter.routeCommand(command.replace(/:[\s\S]*$/, ''));

@@ -1,11 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Ban, BrainCircuit, Check, Loader2, ScanSearch, Send, Square, X } from 'lucide-react';
+import { AlertTriangle, Ban, BrainCircuit, Check, Loader2, Mic, MicOff, ScanSearch, Send, Square, Volume2, X } from 'lucide-react';
 import { useLanguage } from '../../stores/useLanguageStore';
 import { useSettings } from '../../stores/useSettingsStore';
 import { useKept } from '../../services/useAiTask';
 import { desktop, JarvisProfile } from '../../services/desktop';
 import { explainError } from '../../services/aiAccess';
-import { answerJarvis, askJarvis, clearJarvis, JARVIS_ASK, JARVIS_BUSY, JARVIS_LOG, JARVIS_NOTE, JarvisAsk, JarvisItem, stopJarvis } from '../../services/jarvis';
+import { answerJarvis, askJarvis, clearJarvis, JARVIS_ASK, JARVIS_BUSY, JARVIS_LOG, JARVIS_NOTE, JarvisAsk, JarvisItem } from '../../services/jarvis';
+import { EARS, EarState } from '../../services/ears';
+import { stopNova, TALK, TalkState } from '../../services/talk';
 import { AiErrorNote, chip, inputStyle } from '../../components/ai/AiParts';
 import { FreeUsage } from '../../components/FreeUsage';
 
@@ -35,6 +37,8 @@ export const JarvisView: React.FC = () => {
   const [log] = useKept<JarvisItem[]>(JARVIS_LOG, []);
   const [busy] = useKept(JARVIS_BUSY, false);
   const [note] = useKept(JARVIS_NOTE, '');
+  const [ears] = useKept<EarState>(EARS, 'off');
+  const [talk] = useKept<TalkState>(TALK, 'off');
   const [ask] = useKept<JarvisAsk | null>(JARVIS_ASK, null);
   const [input, setInput] = useKept('jarvis.input', '');
   const [learning, setLearning] = useKept('jarvis.learning', false);
@@ -80,6 +84,14 @@ export const JarvisView: React.FC = () => {
         </div>
       </div>
 
+      <div className="mt-2 flex items-center gap-2 text-xs">
+        <p data-testid="nova-ears" data-state={talk === 'off' ? ears : talk} role="status" className={`flex flex-1 items-center gap-2 ${talk !== 'off' ? 'font-semibold text-nova-cyan' : ears === 'on' ? 'text-emerald-300' : 'text-slate-400'}`}>
+          {ears === 'on' ? <Mic className={`w-4 h-4 ${talk === 'listening' ? 'animate-pulse' : ''}`} /> : <MicOff className="w-4 h-4" />}
+          {t(talk === 'off' ? `jarvis.ears.${ears}` : `jarvis.talk.${talk}`)}
+        </p>
+        <button type="button" aria-pressed={settings.wakeWord} className={chip(settings.wakeWord)} title={t('jarvis.wakeHint')} onClick={() => updateSettings({ wakeWord: !settings.wakeWord })}>Hey Nova</button>
+        <button type="button" aria-pressed={settings.novaSpeaks} className={`${chip(settings.novaSpeaks)} flex items-center gap-1`} title={t('jarvis.speaksHint')} onClick={() => updateSettings({ novaSpeaks: !settings.novaSpeaks })}><Volume2 className="w-3.5 h-3.5" />{t('jarvis.speaks')}</button>
+      </div>
       <div className="mt-2 flex items-center gap-3 text-[11px] text-slate-400">
         <span data-testid="jarvis-known" className="flex-1">
           {learning ? t('jarvis.learning') : profile ? t('jarvis.learned', { files: String(profile.files), programs: String(profile.programs), date: new Date(profile.at).toLocaleDateString('ru-RU') }) : t('jarvis.notLearned')}
@@ -136,8 +148,8 @@ export const JarvisView: React.FC = () => {
           }}
           className={`${inputStyle} flex-1 resize-none text-sm`}
         />
-        {busy
-          ? <button type="button" aria-label={t('jarvis.stop')} title={`${t('jarvis.stop')} (Ctrl+Alt+J)`} onClick={stopJarvis} className="p-3 rounded-xl bg-rose-600 text-white"><Square className="w-4 h-4" /></button>
+        {busy || talk !== 'off'
+          ? <button type="button" aria-label={t('jarvis.stop')} title={`${t('jarvis.stop')} (Ctrl+Alt+J)`} onClick={stopNova} className="p-3 rounded-xl bg-rose-600 text-white"><Square className="w-4 h-4" /></button>
           : <button type="button" aria-label={t('jarvis.send')} disabled={!input.trim()} onClick={() => send()} className="p-3 rounded-xl bg-nova-cyan text-slate-950 disabled:opacity-40"><Send className="w-4 h-4" /></button>}
       </div>
     </div>

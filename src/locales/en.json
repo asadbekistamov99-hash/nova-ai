@@ -25,7 +25,7 @@
     "test_master": "Test Master",
     "dashboard": "Overview",
     "look": "Personalize",
-    "jarvis": "Jarvis"
+    "jarvis": "Nova AI"
   },
   "dashboard": {
     "heroTitlePrefix": "Speak or ",
@@ -593,9 +593,9 @@
     }
   },
   "jarvis": {
-    "title": "Jarvis",
+    "title": "Nova AI",
     "intro": "Write or say a task and I carry it out step by step: I find, read and write files, open programs and run commands.",
-    "placeholder": "Give Jarvis a task...",
+    "placeholder": "Give Nova a task...",
     "send": "Send",
     "stop": "Stop",
     "fresh": "New task",
@@ -620,7 +620,7 @@
     "steps": "That took too many steps, so I stopped. Write \"continue\" to go on.",
     "confused": "The model did not answer in a usable way. Try a stronger model.",
     "secret": "A file with passwords or keys: not opened",
-    "desktopOnly": "Jarvis works only in the desktop app.",
+    "desktopOnly": "Nova works only in the desktop app.",
     "what": "What shall I do?",
     "tools": {
       "system_info": "System information",
@@ -650,6 +650,24 @@
     "askSend": "Look at the picture: are the chat and the message right? Shall I send it?",
     "sendPicture": "Telegram before sending",
     "askPublish": "Look at the picture: is everything right? Shall I publish it?",
-    "example4": "Play calm music on YouTube"
+    "example4": "Play calm music on YouTube",
+    "ears": {
+      "off": "\"Hey Nova\" is off",
+      "starting": "Getting ready to listen...",
+      "on": "Call \"Hey Nova\". To stop: \"Stop Nova\"",
+      "mic": "No microphone, or no permission to use it",
+      "failed": "Voice calling could not start"
+    },
+    "talk": {
+      "listening": "Listening, go ahead...",
+      "understanding": "Understanding...",
+      "working": "Working. To stop: \"Stop Nova\"",
+      "speaking": "Answering..."
+    },
+    "wakeHint": "The call is recognised on this computer. Only what you say after it goes to Gemini or OpenAI to become text.",
+    "speaks": "Spoken answers",
+    "speaksHint": "A Gemini voice reads the answer, for which its text is sent there. Without it, a Windows voice does.",
+    "sayScreen": "May I control the screen?",
+    "sayClick": "Please confirm this with the button on the screen."
   }
 }

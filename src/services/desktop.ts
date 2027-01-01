@@ -27,6 +27,7 @@ interface DesktopApi {
     do(tool: string, args: unknown, free: boolean, approved: boolean): Promise<JarvisAnswer>;
     busy(on: boolean): void;
     back(): void;
+    show(): void;
     stop(): void;
     onStopped(callback: () => void): () => void;
   };

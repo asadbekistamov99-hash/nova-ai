@@ -26,6 +26,8 @@ import { addClip, useClips } from './stores/useClipStore';
 import { useLanguage } from './stores/useLanguageStore';
 import { openFileInModule } from './services/fileForModule';
 import { runCommand } from './services/runCommand';
+import { startEars, stopEars } from './services/ears';
+import { setUpTalk } from './services/talk';
 import { desktop } from './services/desktop';
 
 export const App: React.FC = () => {
@@ -62,6 +64,13 @@ export const App: React.FC = () => {
     ];
     return () => off.forEach((f) => f());
   }, [navigateTo]);
+
+  useEffect(setUpTalk, []);
+  useEffect(() => {
+    if (!settings.wakeWord || !desktop()) return;
+    startEars();
+    return stopEars;
+  }, [settings.wakeWord]);
 
   useEffect(() => desktop()?.onSeen((seen) => document.documentElement.classList.toggle('unseen', !seen)), []);
 

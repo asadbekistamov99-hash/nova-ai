@@ -35,6 +35,9 @@ export interface SettingsState {
   experientialFreeOnly: boolean;
   /** Jarvis changes files without asking; what cannot be taken back is always asked. */
   jarvisFree: boolean;
+  /** Listens for "Hey Nova" and "Stop Nova", on this computer only. */
+  wakeWord: boolean;
+  novaSpeaks: boolean;
 }
 
 const DEFAULT_SETTINGS: SettingsState = {
@@ -60,6 +63,8 @@ const DEFAULT_SETTINGS: SettingsState = {
   experiential_api_key: '',
   experientialFreeOnly: true,
   jarvisFree: false,
+  wakeWord: true,
+  novaSpeaks: true,
 };
 
 let currentSettings: SettingsState = { ...DEFAULT_SETTINGS };
