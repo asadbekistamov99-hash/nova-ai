@@ -1,5 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, screen, shell } from 'electron';
 import { execFile, spawn } from 'child_process';
+import packed from 'fs';
 import fs from 'original-fs'; // the usual one takes app.asar for a folder
 import os from 'os';
 import path from 'path';
@@ -163,21 +164,43 @@ $names | ForEach-Object { $d = Split-Path $_; while ($d) { $d; $d = Split-Path $
 if (-not @(Get-ChildItem -LiteralPath $Dir -Force).Count) { Remove-Item -LiteralPath $Dir -Force -ErrorAction SilentlyContinue }
 Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue
 `;
+const powershell = system('WindowsPowerShell\\v1.0\\powershell.exe');
+const SCRIPT = ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass'];
+
+/** Wallpaper, pointers, pointer speed and light or dark theme as they were before the app; it may not hold up the removal. */
+const restoreLook = async () => {
+  const script = path.join(os.tmpdir(), `nova-ai-restore-${process.pid}.ps1`);
+  try {
+    await fs.promises.writeFile(script, packed.readFileSync(path.join(__dirname, 'helper.ps1')));
+    await new Promise<void>((done) => {
+      execFile(powershell, [...SCRIPT, '-File', script, '-Data', userData, '-Restore'], { windowsHide: true, timeout: 30_000 }, () => done());
+    });
+  } catch { /* the rest still goes */ } finally {
+    await fs.promises.rm(script, { force: true }).catch(() => undefined);
+  }
+};
+
 const uninstall = async () => {
   if (!(await readList(source)).length) throw new Error('list');
   await stopApp();
   if (isWindows) {
+    await restoreLook();
     for (const link of Object.values(shortcuts())) await fs.promises.rm(link, { force: true }).catch(() => undefined);
     await run('reg.exe', ['delete', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', '/v', APP_ID, '/f']);
     await run('reg.exe', ['delete', KEY, '/f']);
   }
   const script = path.join(os.tmpdir(), `nova-ai-remove-${process.pid}.ps1`);
   await fs.promises.writeFile(script, `\ufeff${CLEANER}`);
-  const shellExe = isWindows ? system('WindowsPowerShell\\v1.0\\powershell.exe') : process.env.NOVA_TEST_PWSH;
-  if (!shellExe) return;
-  spawn(shellExe, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script, '-Id', String(process.pid), '-Dir', source], {
-    cwd: os.tmpdir(), detached: true, windowsHide: true, stdio: 'ignore',
-  }).unref();
+  if (isWindows) {
+    // Windows ends our own children together with us, but not theirs; and PowerShell wants a console, which a detached one lacks.
+    const quoted = (s: string) => `'${s.replace(/['‘’‚‛]/g, '$&$&')}'`;
+    const start = `Start-Process -FilePath ${quoted(powershell)} -WindowStyle Hidden -WorkingDirectory ${quoted(os.tmpdir())} -ArgumentList ${quoted(`${SCRIPT.join(' ')} -File "${script}" -Id ${process.pid} -Dir "${source}"`)}`;
+    await new Promise<void>((done) => {
+      execFile(powershell, [...SCRIPT, '-EncodedCommand', Buffer.from(start, 'utf16le').toString('base64')], { windowsHide: true, timeout: 30_000 }, () => done());
+    });
+  } else if (process.env.NOVA_TEST_PWSH) {
+    spawn(process.env.NOVA_TEST_PWSH, [...SCRIPT, '-File', script, '-Id', String(process.pid), '-Dir', source], { cwd: os.tmpdir(), detached: true, stdio: 'ignore' }).unref();
+  }
 };
 
 const guarded = async (work: () => Promise<void>) => {

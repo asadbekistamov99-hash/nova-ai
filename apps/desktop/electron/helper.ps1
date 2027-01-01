@@ -2,7 +2,8 @@
 # sessions, volume, microphone mute, theme and fullscreen state.
 # Reads one JSON command per line from stdin, writes one JSON message per line.
 # Runs in Windows PowerShell 5.1, so the C# below keeps to version 5.
-param([int]$Owner)
+# With -Restore it only puts back how Windows looked before NOVA AI, and ends.
+param([int]$Owner, [string]$Data, [switch]$Restore)
 $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false) } catch { }
 
@@ -243,6 +244,52 @@ namespace Nova {
 
 function Send($message) { [Console]::Out.WriteLine((ConvertTo-Json $message -Compress -Depth 5)); [Console]::Out.Flush() }
 
+# --- how Windows looked before NOVA AI changed it, for the day the app is removed
+$themeKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+$desktopKey = 'HKCU:\Control Panel\Desktop'
+function Test-Ours([string]$picture) { [bool]$Data -and $picture.StartsWith($Data.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) }
+function Get-Before {
+  try { $b = Get-Content -LiteralPath (Join-Path $Data 'before.json') -Raw -Encoding UTF8 | ConvertFrom-Json; if ($b) { return $b } } catch { }
+  New-Object PSObject
+}
+function Save-Before([string]$name, $value) {
+  if (-not $Data) { return }
+  try {
+    $b = Get-Before
+    $b | Add-Member -NotePropertyName $name -NotePropertyValue $value -Force
+    [IO.File]::WriteAllText((Join-Path $Data 'before.json'), (ConvertTo-Json $b -Depth 4))
+  } catch { }
+}
+function Restore-Look {
+  # The pointers first: they are only replaced for this session, Windows still has its own.
+  try { [Nova.Shell]::ResetCursor() } catch { }
+  $b = Get-Before
+  try {
+    # A picture chosen in Windows since then stays.
+    if (Test-Ours (Get-ItemProperty $desktopKey).WallPaper) {
+      $copy = Join-Path $Data 'previous-wallpaper.jpg'
+      $plain = Join-Path $env:SystemRoot 'Web\Wallpaper\Windows\img0.jpg'
+      $known = $null -ne $b.wallpaper
+      $picture = if ($known -and $b.wallpaper -eq '') { '' } # a plain colour
+        elseif ($known -and $b.wallpaper -notlike '*\TranscodedWallpaper' -and (Test-Path -LiteralPath $b.wallpaper)) { $b.wallpaper }
+        elseif (Test-Path -LiteralPath $copy) { $copy }
+        elseif (Test-Path -LiteralPath $plain) { $plain }
+        else { '' }
+      $null = [Nova.Shell]::Wallpaper($picture)
+    }
+  } catch { }
+  try { if ($b.speed -and [Nova.Shell]::MouseSpeed() -eq $b.speed.set) { [Nova.Shell]::SetMouseSpeed([int]$b.speed.was) } } catch { }
+  try {
+    if ($b.theme -and (Get-ItemProperty $themeKey).AppsUseLightTheme -eq $b.theme.set) {
+      Set-ItemProperty $themeKey AppsUseLightTheme ([int]$b.theme.apps) -Type DWord
+      Set-ItemProperty $themeKey SystemUsesLightTheme ([int]$b.theme.system) -Type DWord
+      [Nova.Shell]::ThemeChanged()
+    }
+  } catch { }
+  try { Remove-Item -LiteralPath (Join-Path $Data 'before.json') -Force -ErrorAction SilentlyContinue } catch { }
+}
+if ($Restore) { Restore-Look; exit }
+
 # --- media sessions (Windows 10 1809 and later)
 $manager = $null
 try {
@@ -302,7 +349,6 @@ function Get-Media {
      position = [Math]::Round($position, 1); length = [Math]::Round($length, 1); canSeek = [bool]$info.Controls.IsPlaybackPositionEnabled }
 }
 
-$themeKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
 $mixer = $false
 function Send-State {
   $state = @{ t = 'state'; volume = -1; muted = $false; mic = -1; dark = $false; fullscreen = $false; desktop = $false; media = $null }
@@ -333,7 +379,13 @@ function Invoke-Command2($c) {
     'app' { [Nova.Sound]::SetApp([int]$c.pid, [double]$c.v) }
     'watch' { $script:watch = [bool]$c.v }
     'pin' { [Nova.Shell]::PinToDesktop([long]$c.v) }
-    'speed' { [Nova.Shell]::SetMouseSpeed([int]$c.v) }
+    'speed' {
+      $now = [Nova.Shell]::MouseSpeed()
+      $was = (Get-Before).speed
+      $was = if ($was -and $was.set -eq $now) { $was.was } else { $now }
+      Save-Before 'speed' @{ was = $was; set = [int]$c.v }
+      [Nova.Shell]::SetMouseSpeed([int]$c.v)
+    }
     'cursor' {
       [Nova.Shell]::ResetCursor()
       $script:cursor = [bool]$c.files
@@ -343,7 +395,8 @@ function Invoke-Command2($c) {
       $ok = $false
       try {
         # The picture that was there before NOVA AI's first one can be brought back.
-        $now = (Get-ItemProperty 'HKCU:\Control Panel\Desktop').WallPaper
+        $now = [string](Get-ItemProperty $desktopKey).WallPaper
+        if (-not (Test-Ours $now)) { Save-Before 'wallpaper' $now }
         $copy = Join-Path $env:APPDATA 'Microsoft\Windows\Themes\TranscodedWallpaper'
         if ($c.path -ne $c.backup -and $now -and $now -ne $c.backup -and -not $now.StartsWith($c.folder) -and (Test-Path -LiteralPath $copy)) { Copy-Item -LiteralPath $copy $c.backup -Force }
         $ok = [Nova.Shell]::Wallpaper($c.path)
@@ -353,6 +406,10 @@ function Invoke-Command2($c) {
     'mixer' { $script:mixer = [bool]$c.v }
     'dark' {
       $light = if ($c.v) { 0 } else { 1 }
+      $now = Get-ItemProperty $themeKey
+      $was = (Get-Before).theme
+      $was = if ($was -and $was.set -eq $now.AppsUseLightTheme) { $was } else { @{ apps = [int]($now.AppsUseLightTheme -ne 0); system = [int]($now.SystemUsesLightTheme -ne 0) } }
+      Save-Before 'theme' @{ apps = $was.apps; system = $was.system; set = $light }
       Set-ItemProperty $themeKey AppsUseLightTheme $light -Type DWord
       Set-ItemProperty $themeKey SystemUsesLightTheme $light -Type DWord
       [Nova.Shell]::ThemeChanged()
@@ -366,12 +423,11 @@ $desktop = $true
 $cursor = $false
 $speed = try { [Nova.Shell]::MouseSpeed() } catch { 0 }
 Send @{ t = 'ready'; media = [bool]$manager; mouseSpeed = $speed }
-while (-not [Nova.Input]::Closed) {
+try { while (-not [Nova.Input]::Closed) {
   $line = $null
   while ([Nova.Input]::Lines.TryDequeue([ref]$line)) {
     try { Invoke-Command2 (ConvertFrom-Json $line) } catch { Send @{ t = 'log'; text = "$line : $($_.Exception.Message)" } }
   }
-  if ($watch) { Send-State }
+  if ($watch -and -not [Nova.Input]::Closed) { Send-State }
   $null = [Nova.Input]::Arrived.WaitOne($(if (-not $watch) { 60000 } elseif ($quiet) { 2000 } else { 1000 }))
-}
-if ($cursor) { [Nova.Shell]::ResetCursor() }
+} } finally { if ($cursor) { [Nova.Shell]::ResetCursor() } }

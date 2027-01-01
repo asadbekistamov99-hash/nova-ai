@@ -581,7 +581,7 @@
     "launch": "Ishga tushirish",
     "remove": "O'chirish",
     "removeText": "NOVA AI kompyuteringizdan o'chirilsinmi?",
-    "keep": "Sozlamalar va testlaringiz saqlanib qoladi.",
+    "keep": "Fon rasmi va kursor avvalgi holiga qaytadi. Sozlamalar va testlaringiz saqlanib qoladi.",
     "removed": "O'chirildi",
     "removedText": "Oyna yopilgach, qolgan fayllar ham tozalanadi.",
     "errors": {

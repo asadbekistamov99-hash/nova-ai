@@ -138,7 +138,7 @@ const startHelper = () => {
   fs.writeFileSync(script, fs.readFileSync(path.join(__dirname, 'helper.ps1')));
   const child = spawn(
     path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
-    ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script, '-Owner', String(process.pid)],
+    ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script, '-Owner', String(process.pid), '-Data', app.getPath('userData')],
     { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] },
   );
   helper = child;
@@ -332,10 +332,17 @@ export const setUpNotch = (h: Host) => {
   globalShortcut.register('CommandOrControl+Alt+N', toggleNotch);
   globalShortcut.register('CommandOrControl+Alt+X', toggleMic);
   setUpDesk({ load: h.load, settings: h.settings, command });
-  app.on('will-quit', () => {
+  app.on('will-quit', (e) => {
     wanted = false;
     closeDesk();
     close();
+    const last = helper;
     stopHelper();
+    if (!last) return;
+    // Windows would end the helper together with the app, before it has put the pointers back.
+    e.preventDefault();
+    const end = () => app.exit(0);
+    last.once('close', end);
+    setTimeout(end, 3000);
   });
 };
