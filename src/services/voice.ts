@@ -29,6 +29,20 @@ const play = (samples: Float32Array, rate: number) => new Promise<void>((done) =
   source.start();
 });
 
+const greetings = new Map<string, Promise<ArrayBuffer>>();
+/** What Nova says when it is called ("Xizmat!"): kept in the app, so that it comes at once. */
+export const greet = async () => {
+  const lang = getLanguage();
+  try {
+    if (!greetings.has(lang)) greetings.set(lang, fetch(`./voice/${lang}.wav`).then((r) => r.arrayBuffer()));
+    const wav = new DataView(await greetings.get(lang)!);
+    await play(Float32Array.from({ length: (wav.byteLength - 44) >> 1 }, (_, i) => wav.getInt16(44 + i * 2, true) / 32768), wav.getUint32(24, true));
+  } catch {
+    greetings.delete(lang);
+    await chime(true);
+  }
+};
+
 /** Two short notes: up when it begins to listen, down when it stops. */
 export const chime = (up: boolean) => {
   const [rate, n] = [24000, 4300];

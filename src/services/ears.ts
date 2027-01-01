@@ -70,6 +70,7 @@ export const stopHearing = () => {
   open?.finish(null);
 };
 export const hasSpoken = () => !!collecting?.end.spoke;
+export const isSpeaking = () => !!collecting?.end.going;
 
 const collect = (step: Float32Array) => {
   if (!collecting) return;

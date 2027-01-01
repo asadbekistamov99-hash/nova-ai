@@ -29,7 +29,7 @@ export const JARVIS_NOTE = 'jarvis.note';
 export const JARVIS_ASK = 'jarvis.ask';
 
 const MAX_STEPS = 40;
-const KNOWN = ['system_info', 'list_folder', 'find_files', 'read_file', 'write_file', 'edit_file', 'make_folder', 'move', 'delete', 'open', 'run', 'screenshot', 'click', 'type', 'keys', 'copy_files', 'telegram_open', 'telegram_send', 'play', 'publish', 'close', 'volume', 'dark', 'make_slides', 'run_routine', ...OWN_TOOLS];
+const KNOWN = ['system_info', 'list_folder', 'find_files', 'read_file', 'write_file', 'edit_file', 'make_folder', 'move', 'delete', 'open', 'run', 'screenshot', 'click', 'type', 'keys', 'copy_files', 'telegram_open', 'telegram_send', 'play', 'publish', 'close', 'volume', 'dark', 'music', 'make_slides', 'run_routine', ...OWN_TOOLS];
 const SCHEMA = {
   type: 'object', required: ['say', 'tool', 'args'],
   properties: { say: { type: 'string' }, tool: { type: 'string', enum: [...KNOWN, 'done'] }, args: { type: 'object' } },
@@ -92,6 +92,7 @@ telegram_open {"to"} - Telegram Desktop: opens the chat of an @username or a +ph
 telegram_send {"to": "name at the top of the open chat", "what": "short description"} - sends what stands ready, after the user has agreed; with "x" and "y" it clicks there instead of pressing Enter
 play {"what", "site": "youtube|youtube_music|instagram", "id": "optional"} - finds a video or a song and plays it in the browser; on Instagram it opens the search or the @user
 close {"target"} - asks the windows of a program to close, by the name of the program
+music {"do": "play|pause|next|previous"} - what is playing in any program; it is paused while the user talks to you and goes on by itself afterwards, so use this tool for it and not keys
 volume {"level": 0-100}; dark {"on": true} - dark or light theme of Windows
 remind {"text", "at": "2027-01-31T08:00", "every": "once|day|weekdays|week"} - or "in_minutes" instead of "at"; reminders {} lists them; forget_reminder {"id"}
 remember {"fact"} - only when the user asks you to keep something in mind; never passwords or card numbers; forget {"id"}
@@ -236,6 +237,7 @@ const detailOf = (tool: string, args: Record<string, unknown>): string => {
   switch (tool) {
     case 'run': return s(args.command);
     case 'close': return s(args.target);
+    case 'music': return s(args.do);
     case 'volume': return `${s(args.level)}%`;
     case 'dark': return args.on ? 'on' : 'off';
     case 'remind': return [args.in_minutes !== undefined ? `+${s(args.in_minutes)} min` : s(args.at).replace('T', ' '), args.every === 'once' ? '' : args.every, args.text].filter(Boolean).map(s).join(' · ');
@@ -429,7 +431,7 @@ const work = async (task: string) => {
         if (signal.aborted) return;
         continue;
       }
-      if (!OWN_TOOLS.includes(tool) && !['run_routine', 'volume', 'dark', 'system_info', 'make_slides'].includes(tool)) foreign = true;
+      if (!OWN_TOOLS.includes(tool) && !['run_routine', 'volume', 'dark', 'music', 'system_info', 'make_slides'].includes(tool)) foreign = true;
       if (signal.aborted) {
         patch(id, { state: 'failed', output: t('jarvis.stopped') });
         ownTalk.push({ role: 'user', content: '<result>\nStopped by the user; it may be half done.\n</result>' });

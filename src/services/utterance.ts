@@ -8,6 +8,10 @@ export class Utterance {
   private loud = 0;
   private steps = 0;
   spoke = false;
+  /** Someone is in the middle of a sentence. */
+  get going() {
+    return this.spoke && this.quiet < 3;
+  }
   /** patience: seconds to wait for the first word; pause: seconds of silence that end a sentence. */
   constructor(private patience = 8, private pause = 1.3, private longest = 30, private seconds = 0.08) {}
 

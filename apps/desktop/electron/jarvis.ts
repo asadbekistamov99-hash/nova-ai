@@ -1,4 +1,5 @@
 import { app, BrowserWindow, clipboard, globalShortcut, ipcMain, screen, shell } from 'electron';
+import type { MusicWish } from './music';
 import { ChildProcess, spawn } from 'child_process';
 import fs from 'fs';
 import os from 'os';
@@ -14,6 +15,9 @@ interface Host {
   ownClip: (text: string) => void;
   /** To the Windows helper; false when there is none. */
   helper: (c: unknown) => boolean;
+  music: (what: MusicWish | null) => boolean;
+  /** Nova works from the notch: the window is not brought back in front of what the user is doing. */
+  quietly: () => boolean;
 }
 interface Answer { ask?: 'change' | 'risky' | 'screen' | 'send'; text?: string; error?: string; image?: string; bytes?: Uint8Array; name?: string }
 
@@ -367,6 +371,11 @@ export const setUpJarvis = (host: Host) => {
       host.helper({ c: 'mute', v: level === 0 });
       return { text: `Volume ${level}%` };
     },
+    music: async (args) => {
+      const what = String(args.do ?? '') as MusicWish;
+      if (!['play', 'pause', 'next', 'previous'].includes(what)) return { error: 'do must be play, pause, next or previous' };
+      return host.music(what) ? { text: 'Done.' } : { error: 'Nothing is playing in any program.' };
+    },
     dark: async (args) => (host.helper({ c: 'dark', v: !!args.on }) ? { text: args.on ? 'Dark theme.' : 'Light theme.' } : { error: 'The theme cannot be reached.' }),
     run: async (args) => {
       const command = String(args.command ?? '').trim();
@@ -406,12 +415,13 @@ export const setUpJarvis = (host: Host) => {
     play: async (args) => {
       const what = String(args.what ?? '').trim();
       if (!what) return { error: 'what is missing' };
+      host.music(null);
       if (args.site === 'instagram') {
         const user = /^@([\w.]{1,30})$/.exec(what)?.[1];
         await shell.openExternal(user ? `https://www.instagram.com/${user}/reels/` : `https://www.instagram.com/explore/search/keyword/?q=${encodeURIComponent(what)}`);
         return { text: 'Instagram is open in the browser. Take a screenshot and click the right video.' };
       }
-      const host = args.site === 'youtube_music' ? 'music.youtube.com' : 'www.youtube.com';
+      const site = args.site === 'youtube_music' ? 'music.youtube.com' : 'www.youtube.com';
       const given = /^[\w-]{11}$/.test(String(args.id ?? '')) ? String(args.id) : '';
       const videos = given ? [] : await findVideos(what).catch(() => []);
       const id = given || videos[0]?.id;
@@ -419,7 +429,7 @@ export const setUpJarvis = (host: Host) => {
         await shell.openExternal(`https://www.youtube.com/results?search_query=${encodeURIComponent(what)}`);
         return { text: 'The YouTube results are open in the browser, nothing is playing yet. Take a screenshot and click the right one.' };
       }
-      await shell.openExternal(`https://${host}/watch?v=${id}`);
+      await shell.openExternal(`https://${site}/watch?v=${id}`);
       return { text: `Opened in the browser${videos[0] ? `: ${videos[0].title}` : ''}.${videos.length > 1 ? `\nIf that is not the one meant, play again with the id of another:\n${videos.slice(1, 8).map((v) => `${v.id} ${v.title}`).join('\n')}` : ''}` };
     },
     publish: async (args) => {
@@ -467,7 +477,7 @@ export const setUpJarvis = (host: Host) => {
     if (child) kill(child);
   };
   const back = () => {
-    if (hidden) host.show();
+    if (hidden && !host.quietly()) host.show();
     hidden = false;
   };
 

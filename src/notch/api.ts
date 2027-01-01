@@ -1,3 +1,5 @@
+import type { NovaAct, NovaBar } from '../services/novaBar';
+
 export interface Media { title: string; artist: string; app: string; playing: boolean; position: number; length: number; canSeek: boolean }
 export interface AppSound { pid: number; name: string; volume: number; muted: boolean }
 export interface PcState { volume: number; muted: boolean; mic: number; dark: boolean; fullscreen: boolean; /** The desktop is in front, no other program's window. */ desktop?: boolean; media: Media | null; apps?: AppSound[] }
@@ -20,6 +22,8 @@ export interface NotchApi {
   dragFile(path: string): void;
   sendFile(path: string, module: string): Promise<boolean>;
   runInMain(text: string): void;
+  nova(act: NovaAct): void;
+  onNova(cb: (bar: NovaBar) => void): Off;
   phone(on: boolean): Promise<string | null>;
   onState(cb: (s: PcState) => void): Off;
   onArt(cb: (data: string | null) => void): Off;

@@ -494,7 +494,18 @@
       "sunset": "Shafaq"
     },
     "uptime": "Yoniq turibdi",
-    "aiSettings": "Kalit yoki Ollama'ni sozlash"
+    "aiSettings": "Kalit yoki Ollama'ni sozlash",
+    "nova": {
+      "listening": "Eshityapman, gapiring...",
+      "understanding": "Tushunyapman...",
+      "working": "Bajaryapman...",
+      "speaking": "Javob beryapman...",
+      "open": "Ilovada ochish",
+      "close": "Yopish",
+      "task": "Nova bajarsin",
+      "taskHint": "Nova bu ishni shu yerdan, ilovani ochmasdan bajaradi",
+      "asks": "Ruxsatingiz kerak"
+    }
   },
   "look": {
     "wallpaper": "Fon rasmlari 4K",
@@ -656,7 +667,8 @@
       "remember": "Eslab qolish",
       "forget": "Xotiradan o'chirish",
       "save_routine": "Rejimni saqlash",
-      "captions": "Jonli tarjima"
+      "captions": "Jonli tarjima",
+      "music": "Musiqani boshqarish"
     },
     "example1": "Noutbukim holatini tahlil qil: disk, xotira, nima sekinlashtiryapti",
     "example2": "Yuklanmalar papkasini turlari bo'yicha tartibga sol",

@@ -6,6 +6,7 @@ import { trim } from '../src/services/ownVoice';
 import { buildDeck, fitSize, readSlides } from '../src/services/slides';
 import { readKept } from '../src/services/useAiTask';
 import { fitLast, judge, Last } from '../src/services/wake';
+import { musicKeeper } from '../apps/desktop/electron/music';
 import { levelOf } from '../apps/desktop/electron/jarvisRules';
 
 let failed = 0;
@@ -95,6 +96,27 @@ const slides = readSlides([
 check('slides read', [slides.length, slides[0].points[0][0]], [6, 'T']);
 check('letters shrink', [fitSize(['a'], 5, 5), fitSize(Array(12).fill(long), 11, 5) < 20], [24, true]);
 (async () => {
+  const song = (then: (k: ReturnType<typeof musicKeeper>) => void, playing = true) => {
+    let now: { title: string; playing: boolean } = { title: 'a', playing };
+    const said: string[] = [];
+    const k = musicKeeper(() => now, (c) => {
+      said.push(c.c);
+      if (c.c === 'toggle') now = { ...now, playing: !now.playing };
+      if (c.c === 'next') now = { title: 'b', playing: true };
+      return true;
+    }, 0);
+    k.quiet(true);
+    then(k);
+    k.quiet(false);
+    return new Promise<unknown>((r) => setTimeout(() => r([now.playing, said.join(' ')]), 20));
+  };
+  check('music goes on after the talk', await song(() => 0), [true, 'toggle toggle']);
+  check('none was playing, none begins', await song(() => 0, false), [false, '']);
+  check('"stop the music" lasts', await song((k) => k.wish('pause')), [false, 'toggle']);
+  check('"go on"', await song((k) => k.wish('play')), [true, 'toggle toggle']);
+  check('next song', await song((k) => k.wish('next')), [true, 'toggle next']);
+  check('something else will play', await song((k) => k.wish(null)), [false, 'toggle']);
+  check('"play" from silence', await song((k) => k.wish('play'), false), [true, 'toggle']);
   for (const style of ['light', 'dark', 'medical']) {
     const bytes = await buildDeck({ title: 'Yurak anatomiyasi', subtitle: '1-kurs', style, slides });
     const files = unzipSync(bytes);

@@ -7,7 +7,7 @@ import path from 'path';
 import fs from 'fs';
 import WordExtractor from 'word-extractor';
 import { setUpCaptions } from './captions';
-import { applyNotchSettings, command, hideNotchForCapture, setUpNotch } from './notch';
+import { applyNotchSettings, command, hideNotchForCapture, music, novaInNotch, setUpNotch } from './notch';
 import { setUpJarvis } from './jarvis';
 import { disposeOcr, recognise } from './ocr';
 
@@ -312,7 +312,7 @@ app.whenReady().then(() => {
     }
   });
   setUpNotch({ load: loadPage, main: () => mainWindow, showMain: showWindow, settings: () => shell });
-  setUpJarvis({ main: () => mainWindow, show: showWindow, capture: captureScreen, ownClip: (text) => { lastClip = text; }, helper: command });
+  setUpJarvis({ main: () => mainWindow, show: showWindow, capture: captureScreen, ownClip: (text) => { lastClip = text; }, helper: command, music, quietly: novaInNotch });
   setUpCaptions({ main: () => mainWindow, load: (win) => loadPage(win, 'captions') });
   createWindow();
   createTray();

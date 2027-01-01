@@ -4,12 +4,12 @@ import { getSettings } from '../stores/useSettingsStore';
 import { getLanguage, t } from '../stores/useLanguageStore';
 import { explainError } from './aiAccess';
 import { desktop } from './desktop';
-import { hasSpoken, hear, onHeard, stopHearing } from './ears';
+import { hasSpoken, hear, isSpeaking, onHeard, stopHearing } from './ears';
 import { answerJarvis, askJarvis, JARVIS_ASK, JARVIS_BUSY, JarvisAsk, noteJarvis, onJarvisAsk, stopJarvis } from './jarvis';
 import { isRecording, speechToText } from './recorder';
 import { putKept, readKept } from './useAiTask';
 import { STOP_WORDS, yesOrNo } from './utterance';
-import { chime, speak, stopSpeaking } from './voice';
+import { chime, greet, speak, stopSpeaking } from './voice';
 
 /** off, or what the conversation is at. */
 export type TalkState = 'off' | 'listening' | 'understanding' | 'working' | 'speaking';
@@ -26,14 +26,23 @@ const say = async (text: string) => {
   if (getSettings().novaSpeaks && text) await speak(text);
 };
 
-/** One sentence as text; null when nobody spoke. */
-const sentence = async (own: number, patience?: number, soft = false): Promise<string | null> => {
+/** One sentence as text; null when nobody spoke. called: right after the name, with music that was paused for it or without. */
+const sentence = async (own: number, patience?: number, called?: 'music' | 'quiet'): Promise<string | null> => {
   putKept(TALK, 'listening');
   setRobotState('LISTENING');
-  const sound = hear(patience);
-  // Whoever goes straight on after the name is not interrupted by a sound.
-  if (soft) await pause(450);
-  if (own === round && !(soft && hasSpoken())) chime(true);
+  let sound = hear(patience);
+  if (called) {
+    // Whoever goes straight on after the name is not interrupted. The music itself counts as sound until it has stopped.
+    await pause(called === 'music' ? 700 : 450);
+    if (own !== round) return null;
+    if (!(called === 'music' ? isSpeaking() : hasSpoken())) {
+      stopHearing(); // it must not take its own voice for the user's
+      if (getSettings().novaSpeaks) await greet();
+      else await chime(true);
+      if (own !== round) return null;
+      sound = hear(patience);
+    }
+  } else if (own === round) chime(true);
   const blob = await sound;
   if (own !== round || !blob) return null;
   putKept(TALK, 'understanding');
@@ -57,12 +66,16 @@ const converse = async () => {
   round += 1;
   const own = round;
   putKept(TALK, 'listening');
-  desktop()?.jarvis?.show();
-  navigateTo('jarvis');
+  // Everything happens in the notch; the window comes only when there is none.
+  if (!getSettings().notchEnabled) {
+    desktop()?.jarvis?.show();
+    navigateTo('jarvis');
+  }
+  const music = await desktop()?.jarvis?.quiet(true);
   let unclear = 0;
   try {
     for (let first = true; ; first = false) {
-      const text = await sentence(own, 8, first);
+      const text = await sentence(own, 8, first ? (music ? 'music' : 'quiet') : undefined);
       if (own !== round) return;
       if (text === null) break;
       const task = text.replace(CALLED, '').trim();
@@ -119,6 +132,6 @@ export const setUpTalk = () => {
     if (what === 'stop') return stopNova();
     if (isRecording()) return; // a meeting or dictation is being taken down
     if (readKept<TalkState>(TALK, 'off') === 'speaking') return stopSpeaking(); // enough; it listens next
-    if (!talking() && !readKept(JARVIS_BUSY, false)) converse();
+    if (!talking() && !readKept(JARVIS_BUSY, false)) converse().finally(() => !talking() && desktop()?.jarvis?.quiet(false));
   });
 };

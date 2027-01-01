@@ -45,6 +45,7 @@ export const levelOf = (tool: string, args: Args, places: Places, p: typeof path
     case 'system_info':
     case 'volume':
     case 'dark':
+    case 'music':
       return 'look';
     case 'close': // asks the window to close, so a program can still offer to save
       return 'change';

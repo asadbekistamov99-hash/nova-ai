@@ -1,3 +1,4 @@
+import type { NovaAct, NovaBar } from './novaBar';
 export interface OcrWord { text: string; x0: number; x1: number; h: number }
 
 export interface PointerPart { size: number; pixels: Uint8Array; tip?: [number, number] }
@@ -39,6 +40,10 @@ interface DesktopApi {
     busy(on: boolean): void;
     back(): void;
     show(): void;
+    /** Pauses the music for a conversation; true when there was some. Off: it goes on, unless the user wanted something else. */
+    quiet(on: boolean): Promise<boolean>;
+    bar(state: NovaBar): void;
+    onAct(callback: (act: NovaAct) => void): () => void;
     stop(): void;
     onStopped(callback: () => void): () => void;
   };

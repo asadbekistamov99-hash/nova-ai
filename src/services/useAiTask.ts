@@ -21,14 +21,14 @@ export const putKept = (key: string, value: unknown) => {
 };
 /** Current value outside React. */
 export const readKept = <T>(key: string, initial: T): T => (values.has(key) ? (values.get(key) as T) : initial);
-const subscribe = (l: () => void) => {
+export const watchKept = (l: () => void) => {
   listeners.add(l);
-  return () => listeners.delete(l);
+  return () => void listeners.delete(l);
 };
 
 /** useState that keeps its value while the module is closed. */
 export const useKept = <T>(key: string, initial: T): [T, (value: T) => void] => {
-  const value = useSyncExternalStore(subscribe, () => (values.has(key) ? (values.get(key) as T) : initial));
+  const value = useSyncExternalStore(watchKept, () => (values.has(key) ? (values.get(key) as T) : initial));
   return [value, (v) => putKept(key, v)];
 };
 

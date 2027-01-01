@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowUpRight, Camera, FileText, GraduationCap, Lock, Mic, MicOff, Monitor, Moon, Music, Pause, Play, ScanText, Send,
-  SkipBack, SkipForward, Smartphone, Trash2, Volume2, VolumeX, X,
+  SkipBack, SkipForward, Smartphone, Trash2, Volume2, VolumeX, X, Zap,
 } from 'lucide-react';
 import QRCode from 'qrcode';
 import { MODULE_LIST } from '../components/sidebar/modules';
@@ -114,6 +114,10 @@ export const AiTab: React.FC = () => {
     askChat(text);
     setText('');
   };
+  const task = () => {
+    api.nova({ task: text.trim() });
+    setText('');
+  };
   return (
     <div className="h-full flex flex-col gap-2">
       <div ref={list} className="flex-1 min-h-0 overflow-y-auto space-y-2 pr-1 text-xs select-text" data-testid="answers">
@@ -129,6 +133,7 @@ export const AiTab: React.FC = () => {
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); ask(); }}>
         <input value={text} data-testid="ask" onChange={(e) => setText(e.target.value)} placeholder={t('notch.ask')} className="n-input flex-1" />
         <button type="submit" aria-label={t('aiTools.ask')} disabled={!text.trim() || busy} className="n-btn n-main"><Send className="w-4 h-4" /></button>
+        <button type="button" disabled={!text.trim()} title={t('notch.nova.taskHint')} onClick={task} className="n-btn flex items-center gap-1"><Zap className="w-3.5 h-3.5" />{t('notch.nova.task')}</button>
         <button type="button" disabled={!text.trim()} onClick={() => { api.runInMain(text.trim()); setText(''); }} className="n-btn flex items-center gap-1"><ArrowUpRight className="w-3.5 h-3.5" />{t('notch.inApp')}</button>
         {messages.length > 0 && <button type="button" onClick={clearChat} aria-label={t('askAi.newChat')} title={t('askAi.newChat')} className="n-btn"><Trash2 className="w-3.5 h-3.5" /></button>}
       </form>

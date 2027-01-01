@@ -8,6 +8,7 @@ import { api, PcState, ShelfFile } from './api';
 import { clock, getFocus, secondsLeft, setFocus, useFocus } from './focus';
 import { Personalize } from '../look/Personalize';
 import { AiTab, AppsTab, ClipsTab, FilesTab, FocusTab, HomeTab, SystemTab } from './tabs';
+import { NovaCard, novaSize, useNova } from './NovaCard';
 import './notch.css';
 
 type Tab = 'home' | 'ai' | 'apps' | 'look' | 'files' | 'clips' | 'focus' | 'system';
@@ -54,7 +55,9 @@ export const Notch: React.FC = () => {
   const [now, setNow] = useState(Date.now());
   const [aiBusy] = useKept(CHAT_BUSY, false);
   const { timer } = useFocus();
-  const live = useRef({ open, pinned, outside: true });
+  const { nova, close: closeNova, hold: holdNova } = useNova();
+  const live = useRef({ open, pinned, outside: true, nova: false });
+  live.current.nova = !!nova;
   live.current.open = open;
   live.current.pinned = pinned;
 
@@ -75,8 +78,12 @@ export const Notch: React.FC = () => {
     live.current.outside = false;
     clearTimeout(visit.current);
     // The pointer has to rest: passing by on the way to a browser tab must not open the card.
-    if (performance.now() > quietUntil.current) visit.current = setTimeout(show, REST_MS);
+    if (!live.current.nova && performance.now() > quietUntil.current) visit.current = setTimeout(show, REST_MS);
   };
+  // Nova takes the place of the card while it is at work.
+  useEffect(() => {
+    if (nova?.active) hide();
+  }, [nova?.active]);
   const flashTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const say = (key: string) => {
     setFlash(key);
@@ -171,7 +178,7 @@ export const Notch: React.FC = () => {
   const thin = settings.notchAutoHide && !busy;
   const compact = settings.notchCompact && pc?.desktop === false && !flash;
   const pill = thin ? { width: 130, height: 7 } : compact ? { width: timer ? 84 : media?.playing ? 62 : 40, height: 26 } : { width: flash ? 300 : media?.playing || timer ? 270 : 170, height: 34 };
-  const size = open ? OPEN : pill;
+  const size = nova && !open ? novaSize(nova) : open ? OPEN : pill;
 
   // The window grows at once and shrinks after the animation, so the card is never cut off.
   const last = useRef(pill);
@@ -179,10 +186,11 @@ export const Notch: React.FC = () => {
     const before = last.current;
     last.current = size;
     const grow = { width: Math.max(before.width, size.width), height: Math.max(before.height, size.height) };
-    api.resize({ ...grow, expanded: open });
-    const id = setTimeout(() => api.resize({ ...size, expanded: open }), SHRINK_MS);
+    const expanded = open || !!nova;
+    api.resize({ ...grow, expanded });
+    const id = setTimeout(() => api.resize({ ...size, expanded }), SHRINK_MS);
     return () => clearTimeout(id);
-  }, [open, size.width, size.height]);
+  }, [open, !!nova, size.width, size.height]);
 
   // The wheel over the row of sections moves from one to the next.
   const turned = useRef(0);
@@ -198,10 +206,11 @@ export const Notch: React.FC = () => {
 
   return (
     <div
-      className={`notch ${open ? 'open' : ''}`} data-theme={settings.notchTheme} data-testid="notch" style={size}
+      className={`notch ${open || nova ? 'open' : ''}`} data-theme={settings.notchTheme} data-testid="notch" style={size}
       onMouseEnter={enter} onMouseLeave={() => clearTimeout(visit.current)}
     >
-      {!open && !thin && (
+      {!open && nova && <NovaCard nova={nova} onClose={closeNova} onHold={holdNova} />}
+      {!open && !nova && !thin && (
         <div data-compact={compact} className={`h-full flex items-center ${compact ? 'px-2 gap-1.5 justify-center' : 'px-3 gap-3 justify-between'} text-xs font-semibold whitespace-nowrap`}>
           {flash ? (
             <span role="status" className="mx-auto n-accent truncate">{flash.startsWith('text:') ? flash.slice(5) : t(flash === 'timerDone' ? 'notch.timerDone' : `notch.flash.${flash}`)}</span>

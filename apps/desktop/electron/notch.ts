@@ -1,6 +1,7 @@
 import {
   app, BrowserWindow, clipboard, globalShortcut, ipcMain, nativeImage, Notification, powerSaveBlocker, screen, shell as os_shell,
 } from 'electron';
+import { musicKeeper, Playing } from './music';
 import { ChildProcess, execFile, spawn } from 'child_process';
 import fs from 'fs';
 import os from 'os';
@@ -104,6 +105,12 @@ export const hideNotchForCapture = (on: boolean): boolean => {
   refresh();
   return seen;
 };
+/** Nova is at work in the notch, and the window of the app stays as it is. */
+let novaActive = false;
+export const novaInNotch = () => novaActive && !!win;
+const keeper = musicKeeper(() => (lastState as { media?: Playing | null } | null)?.media ?? null, (c) => command(c));
+export const music = keeper.wish;
+
 export const toggleNotch = () => {
   if (!win) return;
   win.show();
@@ -266,6 +273,19 @@ export const setUpNotch = (h: Host) => {
     }
     return { state: lastState, art: lastArt, shelf, windows: process.platform === 'win32', awake: awake !== null };
   });
+  ipcMain.handle('nova-quiet', (e, on: boolean) => e.sender === h.main()?.webContents && keeper.quiet(on));
+  ipcMain.on('nova-bar', (e, bar: { active: boolean }) => {
+    if (e.sender !== h.main()?.webContents) return;
+    if (win && !win.isDestroyed() && bar.active !== novaActive) {
+      // Its buttons must not take the keyboard from the program Nova works in.
+      if (bar.active) win.blur();
+      win.setFocusable(!bar.active);
+      win.setAlwaysOnTop(true, 'screen-saver');
+    }
+    novaActive = bar.active;
+    send('nova-bar', bar);
+  });
+  ipcMain.on('nova-act', (e, act) => fromNotch(e) && h.main()?.webContents.send('nova-act', act));
   ipcMain.on('notch-command', (e, c) => fromNotch(e) && command(c));
   ipcMain.handle('notch-load', systemLoad);
   ipcMain.on('notch-copy', (_e, text: string) => clipboard.writeText(text));

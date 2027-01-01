@@ -494,7 +494,18 @@
       "sunset": "Sunset"
     },
     "uptime": "Running for",
-    "aiSettings": "Set up a key or Ollama"
+    "aiSettings": "Set up a key or Ollama",
+    "nova": {
+      "listening": "I am listening...",
+      "understanding": "Understanding...",
+      "working": "Working...",
+      "speaking": "Answering...",
+      "open": "Open in the app",
+      "close": "Close",
+      "task": "Let Nova do it",
+      "taskHint": "Nova does this from here, without opening the app",
+      "asks": "Your permission is needed"
+    }
   },
   "look": {
     "wallpaper": "4K wallpapers",
@@ -656,7 +667,8 @@
       "remember": "Remember",
       "forget": "Forget",
       "save_routine": "Save a routine",
-      "captions": "Live translation"
+      "captions": "Live translation",
+      "music": "Control the music"
     },
     "example1": "Analyse my laptop: disk, memory, what slows it down",
     "example2": "Sort my Downloads folder by kind",
