@@ -35,6 +35,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
   onClipboardText: on<string>('clipboard-text'),
   onRunCommand: on<string>('run-command'),
   onFileForModule: on<unknown>('file-for-module'),
+  remind: (title: string, body: string) => ipcRenderer.send('remind', title, body),
+  captions: {
+    start: () => ipcRenderer.send('captions-start'),
+    open: (on: boolean) => ipcRenderer.send('captions-open', on),
+    say: (caption: unknown) => ipcRenderer.send('captions-say', caption),
+    onCaption: on<unknown>('caption'),
+  },
   jarvis: {
     info: () => ipcRenderer.invoke('jarvis-info'),
     learn: () => ipcRenderer.invoke('jarvis-learn'),

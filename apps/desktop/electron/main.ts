@@ -6,7 +6,8 @@ import { execFile, execFileSync } from 'child_process';
 import path from 'path';
 import fs from 'fs';
 import WordExtractor from 'word-extractor';
-import { applyNotchSettings, hideNotchForCapture, setUpNotch } from './notch';
+import { setUpCaptions } from './captions';
+import { applyNotchSettings, command, hideNotchForCapture, setUpNotch } from './notch';
 import { setUpJarvis } from './jarvis';
 import { disposeOcr, recognise } from './ocr';
 
@@ -311,7 +312,8 @@ app.whenReady().then(() => {
     }
   });
   setUpNotch({ load: loadPage, main: () => mainWindow, showMain: showWindow, settings: () => shell });
-  setUpJarvis({ main: () => mainWindow, show: showWindow, capture: captureScreen, ownClip: (text) => { lastClip = text; } });
+  setUpJarvis({ main: () => mainWindow, show: showWindow, capture: captureScreen, ownClip: (text) => { lastClip = text; }, helper: command });
+  setUpCaptions({ main: () => mainWindow, load: (win) => loadPage(win, 'captions') });
   createWindow();
   createTray();
 

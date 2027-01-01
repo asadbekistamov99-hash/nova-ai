@@ -3,6 +3,7 @@ import { askChat } from './chat';
 import { desktop } from './desktop';
 import { IntentRouter } from './intentRouter';
 import { askJarvis } from './jarvis';
+import { routineFor } from './memory';
 import { CALLED } from './talk';
 import { putKept } from './useAiTask';
 
@@ -19,7 +20,7 @@ const material = async (command: string): Promise<string> => {
 /** Opens the module a command belongs to and fills in what the command says. */
 export const runCommand = async (command: string) => {
   // "Nova, ..." from anywhere, or anything said while its screen is open.
-  if (CALLED.test(command) || getActiveModule() === 'jarvis') {
+  if (CALLED.test(command) || getActiveModule() === 'jarvis' || routineFor(command)) {
     navigateTo('jarvis');
     askJarvis(command.replace(CALLED, ''));
     return;

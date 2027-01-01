@@ -81,7 +81,7 @@ export const Notch: React.FC = () => {
   const say = (key: string) => {
     setFlash(key);
     clearTimeout(flashTimer.current);
-    flashTimer.current = setTimeout(() => setFlash(null), 2500);
+    flashTimer.current = setTimeout(() => setFlash(null), key.startsWith('text:') ? 15_000 : 2500);
   };
 
   useEffect(() => {
@@ -101,7 +101,11 @@ export const Notch: React.FC = () => {
         live.current.outside = true;
         if (!typing()) leave(); // someone writing keeps the card until they click elsewhere
       }),
-      api.onToggle(() => (live.current.open ? hide() : show())),
+      api.onToggle(() => {
+        if (live.current.open) return hide();
+        show();
+        live.current.outside = true; // a click elsewhere closes it, wherever the pointer is
+      }),
     ];
     const blur = () => live.current.outside && leave();
     const key = (e: KeyboardEvent) => e.key === 'Escape' && hide();
@@ -200,7 +204,7 @@ export const Notch: React.FC = () => {
       {!open && !thin && (
         <div data-compact={compact} className={`h-full flex items-center ${compact ? 'px-2 gap-1.5 justify-center' : 'px-3 gap-3 justify-between'} text-xs font-semibold whitespace-nowrap`}>
           {flash ? (
-            <span role="status" className="mx-auto n-accent truncate">{t(flash === 'timerDone' ? 'notch.timerDone' : `notch.flash.${flash}`)}</span>
+            <span role="status" className="mx-auto n-accent truncate">{flash.startsWith('text:') ? flash.slice(5) : t(flash === 'timerDone' ? 'notch.timerDone' : `notch.flash.${flash}`)}</span>
           ) : (
             <>
               <span className="flex items-center gap-2 min-w-0">
@@ -230,7 +234,7 @@ export const Notch: React.FC = () => {
               </button>
             ))}
             <span className="flex-1" />
-            {flash && <span role="status" className="absolute right-4 top-[52px] z-10 px-2 py-0.5 rounded-lg text-[11px] n-main">{t(flash === 'timerDone' ? 'notch.timerDone' : `notch.flash.${flash}`)}</span>}
+            {flash && <span role="status" className="absolute right-4 top-[52px] z-10 px-2 py-0.5 rounded-lg text-[11px] n-main">{flash.startsWith('text:') ? flash.slice(5) : t(flash === 'timerDone' ? 'notch.timerDone' : `notch.flash.${flash}`)}</span>}
             <span className="text-sm font-semibold tabular-nums px-2">{time}</span>
             <button type="button" className="n-tab" aria-selected={pinned} title={t('notch.pin')} aria-label={t('notch.pin')} aria-pressed={pinned} onClick={() => setPinned(!pinned)}><Pin className="w-4 h-4" /></button>
             <button type="button" className="n-tab" title={t('notch.settings')} aria-label={t('notch.settings')} onClick={() => { api.runInMain('@settings'); hide(); }}><Settings className="w-4 h-4" /></button>

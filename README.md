@@ -21,6 +21,8 @@ NOVA AI is a production-ready Windows desktop AI productivity assistant engineer
 3. **11 Primary Functional Modules**:
    - 💬 **Ask AI**: Streaming conversations with multi-model switcher (Gemini, OpenAI, Claude, Experiential Labs, Ollama).
    - 🧠 **Nova AI**: Called with "Hey Nova", stopped with "Stop Nova". Carries out tasks on the computer step by step (files, programs, PowerShell, screen), asking before anything risky.
+     Keeps reminders and rings aloud, remembers what it is told (visible and deletable), runs the user's own routines by name without an AI service, and makes PowerPoint files from a topic or a document. Can adapt to the user's voice, entirely on the computer.
+   - 💬 **Live translation** (in Translate): what the computer plays, as subtitles at the bottom of the screen. Needs a Gemini or OpenAI key.
    - 📸 **Screenshot AI**: Full screen, active window, and cropped region capture with vision comprehension.
    - 🌐 **Translate**: Bidirectional translation between UZB, ENG, RUS + Latin/Cyrillic script converter.
    - ✍️ **Rewrite**: Style modes (Professional, Academic, Telegram, Rector format, Grammar polish).

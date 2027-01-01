@@ -10,7 +10,7 @@ import { PhoneShare, sharePhone } from './phone';
 
 export interface NotchSettings extends DeskSettings { notchEnabled: boolean; notchHideFullscreen: boolean }
 interface Host {
-  load(win: BrowserWindow, view: 'notch' | 'clock'): void;
+  load(win: BrowserWindow, view: 'notch' | 'clock' | 'captions'): void;
   main(): BrowserWindow | null;
   showMain(): void;
   settings(): NotchSettings & { language: 'uz' | 'en' | 'ru' };
@@ -113,13 +113,16 @@ export const toggleNotch = () => {
 
 // Closing is decided here: a window gets no reliable event when a fast pointer leaves it.
 let outside = 0;
+/** Opened with the keys, the card waits for the pointer: it cannot leave before it has come. */
+let visited = false;
 setInterval(() => {
   if (!expanded || !win || win.isDestroyed()) return;
   const p = screen.getCursorScreenPoint();
   const b = win.getBounds();
   const inside = p.x >= b.x && p.x < b.x + b.width && p.y >= b.y - 1 && p.y < b.y + b.height;
+  visited ||= inside;
   outside = inside ? 0 : outside + 1;
-  if (outside === 3) send('notch-left');
+  if (visited && outside === 3) send('notch-left');
 }, 150);
 
 // --------------------------------------------------------- Windows helper
@@ -180,7 +183,8 @@ const startHelper = () => {
     if (wanted && (restarts += 1) <= 3) setTimeout(() => wanted && startHelper(), 3000);
   });
 };
-const command = (c: unknown): boolean => {
+/** One command for the helper; false when there is none. */
+export const command = (c: unknown): boolean => {
   if (!helper?.stdin?.writable) return false;
   helper.stdin.write(`${JSON.stringify(c)}\n`);
   return true;
@@ -248,6 +252,7 @@ export const setUpNotch = (h: Host) => {
   ipcMain.on('notch-size', (e, next: { width: number; height: number; expanded: boolean }) => {
     if (!fromNotch(e)) return;
     size = { width: Math.min(900, Math.max(40, Math.round(next.width))), height: Math.min(600, Math.max(4, Math.round(next.height))) };
+    if (next.expanded && !expanded) visited = false;
     expanded = next.expanded;
     outside = 0;
     place();
@@ -277,6 +282,15 @@ export const setUpNotch = (h: Host) => {
   });
   ipcMain.on('notch-alert', (_e, title: string, body: string) => {
     if (Notification.isSupported()) new Notification({ title, body }).show();
+  });
+
+  // A reminder: on the notch, and as a message of Windows that brings the app up.
+  ipcMain.on('remind', (_e, title: string, body: string) => {
+    send('notch-flash', `text:${body}`);
+    if (!Notification.isSupported()) return;
+    const note = new Notification({ title, body });
+    note.on('click', h.showMain);
+    note.show();
   });
 
   ipcMain.on('shelf-add', (e, paths: string[]) => fromNotch(e) && addFiles(paths));

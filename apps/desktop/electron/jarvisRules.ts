@@ -43,7 +43,11 @@ export const levelOf = (tool: string, args: Args, places: Places, p: typeof path
   const network = (f: string) => /^[\\/]{2}/.test(f);
   switch (tool) {
     case 'system_info':
+    case 'volume':
+    case 'dark':
       return 'look';
+    case 'close': // asks the window to close, so a program can still offer to save
+      return 'change';
     case 'play': // asks a video site for a few words
       return str(args.what).length > 150 ? 'risky' : 'look';
     case 'list_folder':

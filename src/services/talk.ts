@@ -19,7 +19,7 @@ export const TALK = 'talk.state';
 export const CALLED = /^\W*(?:(?:hey|hay|hei|ey|xey|hi|ok|okay|хей|хэй|эй|окей)\W+)?(?:nova|нова)(?:\s*(?:ai|ии))?(?=$|[\s,.!?:])[\s,.!?:]*/i;
 
 let round = 0;
-const talking = () => readKept<TalkState>(TALK, 'off') !== 'off';
+export const talking = () => readKept<TalkState>(TALK, 'off') !== 'off';
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const say = async (text: string) => {

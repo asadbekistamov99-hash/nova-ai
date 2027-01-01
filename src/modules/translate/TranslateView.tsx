@@ -3,6 +3,7 @@ import { ArrowRightLeft, Clipboard, Languages } from 'lucide-react';
 import { AiErrorNote, chip, CopyIcon, inputStyle, RunButton } from '../../components/ai/AiParts';
 import { cyrillicToLatin, latinToCyrillic } from '../../services/translit';
 import { languageName, quote, useAiTask, useKept } from '../../services/useAiTask';
+import { LiveTranslation } from './LiveTranslation';
 import { Language, useLanguage } from '../../stores/useLanguageStore';
 
 const TONES = {
@@ -50,6 +51,7 @@ export const TranslateView: React.FC = () => {
         </div>
       </div>
 
+      <LiveTranslation />
       <div className="flex flex-wrap items-center justify-between gap-2 my-3 bg-[#08132e]/60 p-2 rounded-xl border border-nova-border/60">
         <div className="flex items-center gap-3">
           <select value={source} aria-label={t('aiTools.from')} onChange={(e) => setSource(e.target.value as Language | 'auto')} className={inputStyle}>

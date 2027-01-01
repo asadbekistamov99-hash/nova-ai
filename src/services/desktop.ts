@@ -8,6 +8,8 @@ export interface JarvisAnswer { ask?: 'change' | 'risky' | 'screen' | 'send'; te
 
 export interface SetupInfo { removing: boolean; update: boolean; dir: string; size: number; free: number | null; locale: string; version: string }
 
+export interface Caption { text: string; note?: boolean }
+
 interface DesktopApi {
   /** Choices made in the installer, once, at the first start after it. */
   firstStart: { language?: string; autoStart?: boolean } | null;
@@ -20,6 +22,15 @@ interface DesktopApi {
     launch(): void;
     close(): void;
     onProgress(callback: (part: number) => void): () => void;
+  };
+  /** On the notch and as a message of Windows. */
+  remind(title: string, body: string): void;
+  captions: {
+    /** Answers with the event "captions-go", which counts as a click. */
+    start(): void;
+    open(on: boolean): void;
+    say(caption: Caption): void;
+    onCaption(callback: (caption: Caption) => void): () => void;
   };
   jarvis: {
     info(): Promise<{ home: string; folders: Record<string, string>; profile: JarvisProfile | null }>;

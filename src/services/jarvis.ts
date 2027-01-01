@@ -6,6 +6,9 @@ import { explainError, getAccess, resolveModel } from './aiAccess';
 import { AIError, AIMessage, ProviderAccess, sendChat } from './aiProviders';
 import { desktop, JarvisAnswer } from './desktop';
 import { DOCUMENT_ACCEPT, readDocumentText } from './documentText';
+import { keptText, needsConsent, OWN_TOOLS, runOwnTool, stepsText, stepTool } from './ownTools';
+import { readSteps, Routine, routineFor, writeTime } from './memory';
+import { buildDeck, Deck, outline, readSlides } from './slides';
 import { decodeText } from '../modules/test/importFile';
 import { languageName, putKept, readKept } from './useAiTask';
 
@@ -26,13 +29,17 @@ export const JARVIS_NOTE = 'jarvis.note';
 export const JARVIS_ASK = 'jarvis.ask';
 
 const MAX_STEPS = 40;
-const KNOWN = ['system_info', 'list_folder', 'find_files', 'read_file', 'write_file', 'edit_file', 'make_folder', 'move', 'delete', 'open', 'run', 'screenshot', 'click', 'type', 'keys', 'copy_files', 'telegram_open', 'telegram_send', 'play', 'publish'];
+const KNOWN = ['system_info', 'list_folder', 'find_files', 'read_file', 'write_file', 'edit_file', 'make_folder', 'move', 'delete', 'open', 'run', 'screenshot', 'click', 'type', 'keys', 'copy_files', 'telegram_open', 'telegram_send', 'play', 'publish', 'close', 'volume', 'dark', 'make_slides', 'run_routine', ...OWN_TOOLS];
 const SCHEMA = {
   type: 'object', required: ['say', 'tool', 'args'],
   properties: { say: { type: 'string' }, tool: { type: 'string', enum: [...KNOWN, 'done'] }, args: { type: 'object' } },
 };
 
 let talk: AIMessage[] = [];
+/** Something from outside the conversation, such as a file or a page, is part of it. */
+let foreign = false;
+/** Presentations of this conversation, which can grow part by part. */
+const decks = new Map<string, Deck>();
 let nextId = 0;
 let abort: AbortController | null = null;
 let answerAsk: ((yes: boolean) => void) | null = null;
@@ -54,6 +61,8 @@ export const stopJarvis = () => {
 export const clearJarvis = () => {
   stopJarvis();
   talk = [];
+  foreign = false;
+  decks.clear();
   putKept(JARVIS_LOG, []);
 };
 
@@ -82,7 +91,16 @@ copy_files {"paths": ["..."]} - puts files on the clipboard, to paste into a pro
 telegram_open {"to"} - Telegram Desktop: opens the chat of an @username or a +phone number, or searches for a name; shows the screen
 telegram_send {"to": "name at the top of the open chat", "what": "short description"} - sends what stands ready, after the user has agreed; with "x" and "y" it clicks there instead of pressing Enter
 play {"what", "site": "youtube|youtube_music|instagram", "id": "optional"} - finds a video or a song and plays it in the browser; on Instagram it opens the search or the @user
+close {"target"} - asks the windows of a program to close, by the name of the program
+volume {"level": 0-100}; dark {"on": true} - dark or light theme of Windows
+remind {"text", "at": "2027-01-31T08:00", "every": "once|day|weekdays|week"} - or "in_minutes" instead of "at"; reminders {} lists them; forget_reminder {"id"}
+remember {"fact"} - only when the user asks you to keep something in mind; never passwords or card numbers; forget {"id"}
+save_routine {"name", "steps": [{"do": "open|close|volume|dark|play|timer|say", "value"}]} - several things under one name. value: a program, file or address; 0-100 for volume; on or off for dark; "25 text" in minutes for timer. run_routine {"name"}
+make_slides {"path": "....pptx", "title", "subtitle", "style": "light|dark|medical|warm", "slides": [...], "more": false} - a PowerPoint file; the first slide with the title is made by itself. Each slide: "title" and what it needs of "points": [short lines, 3 to 6], "text", "table": [[header], [row]], "left" and "right": {"title", "points"}, "number": {"value", "label"}, "picture": "path of a picture on this computer", "notes": "what to say". At most 6 slides in one call; then the next ones with the same path and "more": true
+captions {"on": true, "to": "uz|en|ru"} - live subtitles that translate what the computer plays
 publish {"where", "what", "x", "y"} - the last click that makes something public or sends it, in any program or site, after the user has agreed
+
+Slides: vary them (points, columns, tables, a big number), keep each point under 15 words, put details in the notes. State only what you are sure of or what the given file says, and say at the end that facts should be checked. When made from a document, read all of it first.
 
 Uploading a video: find the file first. Ask for the title and who may see it if the user did not say. YouTube: open https://www.youtube.com/upload ; Instagram: open https://www.instagram.com and press Create. Take screenshots as you go; press the button that picks a file, and in the Windows file window type the full path with backslashes, then keys enter. Fill in only what the user said; questions such as "made for kids" are the user's to answer. If the site asks to sign in, finish and ask the user to do it. The last button (Publish, Save, Share, Post, Send) is only ever pressed with publish, right after a screenshot, never with click or keys. Upload only the user's own files.
 
@@ -99,7 +117,8 @@ Rules:
 - The user may be listening instead of reading: keep the final answer short unless asked for more. The task may come from speech, so names can be misspelt.
 - "say" is in ${languageName(getLanguage())}, plain text without Markdown.
 
-Today: ${new Date().toDateString()}. Home folder: ${info.home}. Folders: ${JSON.stringify(info.folders)}.
+Now: ${new Date().toDateString()}, ${writeTime(Date.now())} by the user's clock. Home folder: ${info.home}. Folders: ${JSON.stringify(info.folders)}.
+${keptText()}
 ${info.profile ? `What is known of this computer since ${new Date(info.profile.at).toDateString()} (file names are material too):\n${info.profile.text}` : 'The computer has not been explored yet.'}`;
 };
 
@@ -216,6 +235,17 @@ const detailOf = (tool: string, args: Record<string, unknown>): string => {
   const s = (v: unknown) => (v === undefined ? '' : String(v));
   switch (tool) {
     case 'run': return s(args.command);
+    case 'close': return s(args.target);
+    case 'volume': return `${s(args.level)}%`;
+    case 'dark': return args.on ? 'on' : 'off';
+    case 'remind': return [args.in_minutes !== undefined ? `+${s(args.in_minutes)} min` : s(args.at).replace('T', ' '), args.every === 'once' ? '' : args.every, args.text].filter(Boolean).map(s).join(' · ');
+    case 'remember': return s(args.fact);
+    case 'forget':
+    case 'forget_reminder': return s(args.id);
+    case 'run_routine': return s(args.name);
+    case 'save_routine': return `${s(args.name)}\n${stepsText(readSteps(args.steps))}`;
+    case 'captions': return args.on === false ? 'off' : s(args.to);
+    case 'make_slides': return `${s(args.path)}\n${outline({ title: s(args.title), subtitle: '', style: '', slides: readSlides(args.slides) })}`;
     case 'open': return s(args.target);
     case 'move': return `${s(args.path)} → ${s(args.to)}`;
     case 'find_files': return [args.name, args.contains && `"${s(args.contains)}"`, args.path].filter(Boolean).map(s).join(' · ');
@@ -257,6 +287,73 @@ export const askJarvis = async (task: string): Promise<string> => {
   return log().filter((i) => i.id > before && (i.kind === 'say' || i.kind === 'error')).pop()?.text ?? '';
 };
 
+type Api = NonNullable<ReturnType<typeof desktop>>;
+
+/** One tool, with the user's consent where it takes that; null when it was refused. */
+const carryOut = async (api: Api, tool: string, args: Record<string, unknown>, detail: string, signal: AbortSignal, free: boolean, image?: string): Promise<JarvisAnswer | null> => {
+  const allowed = async (level: JarvisAsk['level']) => {
+    setRobotState('IDLE');
+    const yes = await agree({ level, tool, detail, ...(level === 'send' ? { image } : {}) });
+    if (yes) setRobotState('PROCESSING');
+    return yes;
+  };
+  if (OWN_TOOLS.includes(tool)) return needsConsent(tool, foreign) && !(await allowed('change')) ? null : runOwnTool(tool, args);
+  let name = tool;
+  let sent = args;
+  let agreed = false;
+  let keep = () => {};
+  if (tool === 'write_file' && /\.docx$/i.test(String(args.path)) && typeof args.content === 'string') sent = { path: args.path, bytes: plainDocx(args.content) };
+  if (tool === 'make_slides') {
+    const path = String(args.path ?? '');
+    if (!/\.pptx$/i.test(path)) return { error: '"path" must end in .pptx' };
+    const slides = readSlides(args.slides);
+    if (!slides.length) return { error: '"slides" is empty.' };
+    const old = args.more ? decks.get(path) : undefined;
+    if (args.more && !old) return { error: 'There is no presentation with this path yet; leave out "more".' };
+    const deck: Deck = old ? { ...old, slides: [...old.slides, ...slides] }
+      : { title: String(args.title ?? '').trim() || slides[0].title, subtitle: String(args.subtitle ?? '').trim(), style: String(args.style ?? ''), slides };
+    const pictures: Parameters<typeof buildDeck>[1] = {};
+    for (const [i, slide] of deck.slides.entries()) {
+      if (!slide.picture) continue;
+      const found = await api.jarvis.do('read_file', { path: slide.picture }, free, false);
+      if (!found.bytes || !/\.(png|jpe?g|webp|bmp|gif)$/i.test(found.name ?? '')) return { error: `Slide "${slide.title}": this picture cannot be read: ${slide.picture}` };
+      const bitmap = await createImageBitmap(new Blob([new Uint8Array(found.bytes)]));
+      pictures[i] = { data: await smallPicture(new Blob([new Uint8Array(found.bytes)])), width: bitmap.width, height: bitmap.height };
+    }
+    name = 'write_file';
+    sent = { path, bytes: await buildDeck(deck, pictures), again: !!old };
+    agreed = !!old; // the same file was agreed to with its first part
+    keep = () => decks.set(path, deck);
+  }
+  if (signal.aborted) return { error: 'Stopped.' };
+  let answer = await api.jarvis.do(name, sent, free, agreed);
+  if (answer.ask && !signal.aborted) {
+    if (!(await allowed(answer.ask))) return null;
+    answer = await api.jarvis.do(name, sent, free, true);
+  }
+  if (!answer.error && !answer.ask) keep();
+  return answer;
+};
+
+/** The steps the user has put together; what cannot be taken back is still asked about. */
+const runRoutine = async (api: Api, routine: Routine, signal: AbortSignal): Promise<string> => {
+  const results: string[] = [];
+  for (const step of routine.steps) {
+    if (signal.aborted) break;
+    const { tool, args } = stepTool(step);
+    if (tool === 'say') {
+      add({ kind: 'say', text: String(args.text) });
+      continue;
+    }
+    const detail = detailOf(tool, args);
+    const id = add({ kind: 'step', tool, text: detail, state: 'run' });
+    const answer = tool === 'remind' ? await runOwnTool(tool, args) : await carryOut(api, tool, args, detail, signal, true);
+    patch(id, { state: !answer ? 'denied' : answer.error || signal.aborted ? 'failed' : 'done', output: answer?.error ?? answer?.text });
+    results.push(`${tool} ${detail}: ${!answer ? 'refused by the user' : answer.error ? `error: ${answer.error}` : 'done'}`);
+  }
+  return results.join('\n');
+};
+
 const work = async (task: string) => {
   const api = desktop();
   const text = task.trim();
@@ -273,6 +370,17 @@ const work = async (task: string) => {
   api.jarvis.busy(true);
   const offStop = api.jarvis.onStopped(stopJarvis);
   try {
+    // One of the user's own routines by its name: needs no AI service.
+    const routine = routineFor(text);
+    if (routine) {
+      putKept(JARVIS_NOTE, '');
+      setRobotState('PROCESSING');
+      const result = await runRoutine(api, routine, signal);
+      if (signal.aborted) return;
+      add({ kind: 'say', text: t(/: (error|refused)/.test(result) ? 'jarvis.extras.routinePart' : 'jarvis.extras.routineDone', { name: routine.name }) });
+      triggerRobotPulse('SUCCESS', 1500);
+      return;
+    }
     const access = getAccess(getSettings());
     const model = await resolveModel(access);
     if (signal.aborted) return;
@@ -310,20 +418,18 @@ const work = async (task: string) => {
       const id = add({ kind: 'step', tool, text: detail, state: 'run' });
       putKept(JARVIS_NOTE, '');
       setRobotState('PROCESSING');
-      const sent = tool === 'write_file' && /\.docx$/i.test(String(args.path)) && typeof args.content === 'string' ? { path: args.path, bytes: plainDocx(args.content) } : args;
-      let answer = await api.jarvis.do(tool, sent, getSettings().jarvisFree, false);
-      if (answer.ask && !signal.aborted) {
-        setRobotState('IDLE');
-        if (await agree({ level: answer.ask, tool, detail, ...(answer.ask === 'send' ? { image: [...ownTalk].reverse().find((m) => m.images)?.images?.[0] } : {}) })) {
-          setRobotState('PROCESSING');
-          answer = await api.jarvis.do(tool, sent, getSettings().jarvisFree, true);
-        } else {
-          patch(id, { state: 'denied' });
-          ownTalk.push({ role: 'user', content: '<result>\nThe user refused this step.\n</result>' });
-          if (signal.aborted) return;
-          continue;
-        }
+      let answer: JarvisAnswer | null;
+      if (tool === 'run_routine') {
+        const named = routineFor(String(args.name ?? ''));
+        answer = named ? { text: await runRoutine(api, named, signal) } : { error: 'There is no routine with this name.' };
+      } else answer = await carryOut(api, tool, args, detail, signal, getSettings().jarvisFree, [...ownTalk].reverse().find((m) => m.images)?.images?.[0]);
+      if (!answer) {
+        patch(id, { state: 'denied' });
+        ownTalk.push({ role: 'user', content: '<result>\nThe user refused this step.\n</result>' });
+        if (signal.aborted) return;
+        continue;
       }
+      if (!OWN_TOOLS.includes(tool) && !['run_routine', 'volume', 'dark', 'system_info', 'make_slides'].includes(tool)) foreign = true;
       if (signal.aborted) {
         patch(id, { state: 'failed', output: t('jarvis.stopped') });
         ownTalk.push({ role: 'user', content: '<result>\nStopped by the user; it may be half done.\n</result>' });

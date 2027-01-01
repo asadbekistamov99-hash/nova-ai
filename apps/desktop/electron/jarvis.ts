@@ -12,6 +12,8 @@ interface Host {
   capture: () => Promise<string>;
   /** Our own copy is not clipboard history. */
   ownClip: (text: string) => void;
+  /** To the Windows helper; false when there is none. */
+  helper: (c: unknown) => boolean;
 }
 interface Answer { ask?: 'change' | 'risky' | 'screen' | 'send'; text?: string; error?: string; image?: string; bytes?: Uint8Array; name?: string }
 
@@ -106,6 +108,13 @@ export const setUpJarvis = (host: Host) => {
       for await (const { file, entry } of walk(menu, 5)) {
         const name = entry.name.replace(/\.(lnk|url|appref-ms)$/i, '');
         if (name !== entry.name && !/uninstall|readme|help|удал/i.test(name)) found.set(name, file);
+      }
+    }
+    // Games often have only a shortcut on the desktop.
+    for (const desk of isWindows ? [path.join(process.env.PUBLIC ?? 'C:\\Users\\Public', 'Desktop'), app.getPath('desktop')] : []) {
+      for (const name of await fs.promises.readdir(desk).catch(() => [] as string[])) {
+        const title = name.replace(/\.(lnk|url|appref-ms)$/i, '').replace(/ - (shortcut|ярлык)$/i, '');
+        if (/\.(lnk|url|appref-ms)$/i.test(name) && !found.has(title)) found.set(title, path.join(desk, name));
       }
     }
     return found;
@@ -285,7 +294,7 @@ export const setUpJarvis = (host: Host) => {
       const data = args.bytes instanceof Uint8Array ? args.bytes : args.content;
       if (typeof data !== 'string' && !(data instanceof Uint8Array)) return { error: 'content is missing' };
       if (typeof data === 'string' && /\.(docx?|xlsx?|pptx?|pdf|png|jpe?g|zip|rar)$/i.test(file)) return { error: 'This kind of file cannot be written as text. Use .docx, .txt, .csv, .md or .html.' };
-      const kept = backup(file);
+      const kept = args.again && data instanceof Uint8Array ? '' : backup(file); // the same presentation, grown
       await fs.promises.mkdir(path.dirname(file), { recursive: true });
       await fs.promises.writeFile(file, data);
       return { text: `Written: ${file}${kept}` };
@@ -343,6 +352,22 @@ export const setUpJarvis = (host: Host) => {
       const problem = await shell.openPath(fullPath(target, places));
       return problem ? { error: problem } : { text: 'Opened.' };
     },
+    close: async (args) => {
+      const target = String(args.target ?? '').trim();
+      if (target.length < 2) return { error: 'target is missing' };
+      // Like the X of the window: what is not saved is still asked about. Names of windows are not looked at, they hold titles of pages.
+      return { text: await powershell(
+        `$n=${quoted(target)};$own=${process.pid};$hit=@(Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.Id -ne $own -and $_.ProcessName -ne 'explorer' -and ($_.ProcessName.IndexOf($n,[StringComparison]::OrdinalIgnoreCase) -ge 0 -or ([string]$_.Description).IndexOf($n,[StringComparison]::OrdinalIgnoreCase) -ge 0) });`
+        + "if(-not $hit.Count){'No open window of such a program.'}else{$hit|ForEach-Object{$null=$_.CloseMainWindow();'Asked to close: '+$_.ProcessName}}", 20_000, false) };
+    },
+    volume: async (args) => {
+      const level = Number(args.level);
+      if (!(level >= 0 && level <= 100)) return { error: 'level must be 0 to 100' };
+      if (!host.helper({ c: 'volume', v: level / 100 })) return { error: 'The volume cannot be reached.' };
+      host.helper({ c: 'mute', v: level === 0 });
+      return { text: `Volume ${level}%` };
+    },
+    dark: async (args) => (host.helper({ c: 'dark', v: !!args.on }) ? { text: args.on ? 'Dark theme.' : 'Light theme.' } : { error: 'The theme cannot be reached.' }),
     run: async (args) => {
       const command = String(args.command ?? '').trim();
       return command ? { text: await powershell(command, 600_000) } : { error: 'command is missing' };

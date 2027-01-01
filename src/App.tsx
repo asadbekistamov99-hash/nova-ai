@@ -27,7 +27,10 @@ import { useLanguage } from './stores/useLanguageStore';
 import { openFileInModule } from './services/fileForModule';
 import { runCommand } from './services/runCommand';
 import { startEars, stopEars } from './services/ears';
-import { setUpTalk } from './services/talk';
+import { setUpTalk, talking } from './services/talk';
+import { setUpReminders } from './services/reminders';
+import { setUpCaptions } from './services/captions';
+import { RangCards } from './components/RangCards';
 import { desktop } from './services/desktop';
 
 export const App: React.FC = () => {
@@ -66,6 +69,8 @@ export const App: React.FC = () => {
   }, [navigateTo]);
 
   useEffect(setUpTalk, []);
+  useEffect(() => setUpReminders(talking), []);
+  useEffect(setUpCaptions, []);
   useEffect(() => {
     if (!settings.wakeWord || !desktop()) return;
     startEars();
@@ -135,6 +140,8 @@ export const App: React.FC = () => {
           }}
         ></div>
       </div>
+
+      <RangCards />
 
       {/* Top Custom Window Titlebar */}
       <CustomTitlebar />

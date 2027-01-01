@@ -1,11 +1,12 @@
 import { putKept } from './useAiTask';
 import { STEP, Utterance } from './utterance';
-import type { createWake } from './wake';
+import type { createWake, Last } from './wake';
 
 export type EarState = 'off' | 'starting' | 'on' | 'mic' | 'failed';
 export const EARS = 'ears.state';
-/** How sure it has to be, twice within three steps. */
-const SURE = { hey: 0.5, stop: 0.5 };
+/** How sure it has to be, twice within three steps; more with a voice of one's own, which it knows better. */
+const SURE = 0.5;
+const SURE_OWN = 0.7;
 const RATE = 16000;
 
 let heard: (what: 'hey' | 'stop') => void = () => {};
@@ -17,9 +18,30 @@ let wanted = false;
 let close: (() => void) | null = null;
 let again: ReturnType<typeof setTimeout> | undefined;
 let wake: ReturnType<typeof createWake> | null = null;
-let collecting: { steps: Float32Array[]; end: Utterance; finish: (sound: Blob | null) => void } | null = null;
+let collecting: { steps: Float32Array[]; end: Utterance; finish: (steps: Float32Array[] | null) => void } | null = null;
 
-const wav = (steps: Float32Array[]): Blob => {
+const OWN = 'nova_own_voice';
+/** The last layer after "Adapt to my voice". */
+let own: Last | null = null;
+try {
+  own = JSON.parse(localStorage.getItem(OWN) ?? 'null');
+} catch {
+  // The general one.
+}
+export const hasOwnVoice = () => !!own;
+export const setOwnVoice = (last: Last | null) => {
+  own = last;
+  if (last) localStorage.setItem(OWN, JSON.stringify(last));
+  else localStorage.removeItem(OWN);
+};
+/** While the phrases are practised they start nothing. */
+let deaf = false;
+export const setDeaf = (on: boolean) => {
+  deaf = on;
+};
+export const wakeModel = () => wake;
+
+export const toSound = (steps: Float32Array[]): Blob => {
   const n = steps.length * STEP;
   const out = new DataView(new ArrayBuffer(44 + n * 2));
   const ascii = (at: number, s: string) => [...s].forEach((c, i) => out.setUint8(at + i, c.charCodeAt(0)));
@@ -33,26 +55,30 @@ const wav = (steps: Float32Array[]): Blob => {
 };
 
 /** What is said from now on, up to a pause; null when nobody speaks. Needs the ears to be open. */
-export const hear = (patience?: number): Promise<Blob | null> => {
+export const hear = async (patience?: number): Promise<Blob | null> => {
+  const steps = await hearSteps(patience);
+  return steps && toSound(steps);
+};
+export const hearSteps = (patience?: number): Promise<Float32Array[] | null> => {
   stopHearing();
   if (!close) return Promise.resolve(null);
   return new Promise((finish) => (collecting = { steps: [], end: new Utterance(patience), finish }));
 };
 export const stopHearing = () => {
-  const own = collecting;
+  const open = collecting;
   collecting = null;
-  own?.finish(null);
+  open?.finish(null);
 };
 export const hasSpoken = () => !!collecting?.end.spoke;
 
 const collect = (step: Float32Array) => {
   if (!collecting) return;
-  const own = collecting;
-  own.steps.push(step);
-  const now = own.end.push(step);
+  const open = collecting;
+  open.steps.push(step);
+  const now = open.end.push(step);
   if (now === 'go on') return;
   collecting = null;
-  own.finish(now === 'done' ? wav(own.steps) : null);
+  open.finish(now === 'done' ? open.steps : null);
 };
 
 const COLLECTOR = `registerProcessor('steps', class extends AudioWorkletProcessor {
@@ -66,6 +92,16 @@ const COLLECTOR = `registerProcessor('steps', class extends AudioWorkletProcesso
     return true;
   }
 });`;
+
+/** Hands over a stream in steps of 80 ms at 16 kHz; the context has to run at that rate. */
+export const inSteps = async (ctx: AudioContext, stream: MediaStream, onStep: (step: Float32Array) => void) => {
+  const code = URL.createObjectURL(new Blob([COLLECTOR], { type: 'text/javascript' }));
+  await ctx.audioWorklet.addModule(code);
+  URL.revokeObjectURL(code);
+  const node = new AudioWorkletNode(ctx, 'steps', { numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit' });
+  node.port.onmessage = (e: MessageEvent<Float32Array>) => onStep(e.data);
+  ctx.createMediaStreamSource(stream).connect(node);
+};
 
 const open = async () => {
   clearTimeout(again);
@@ -98,11 +134,9 @@ const open = async () => {
     ctx.close();
   };
   if (!wanted) return void (close(), (close = null));
-  const detector = await wake;
-  const code = URL.createObjectURL(new Blob([COLLECTOR], { type: 'text/javascript' }));
-  await ctx.audioWorklet.addModule(code);
-  URL.revokeObjectURL(code);
-  const node = new AudioWorkletNode(ctx, 'steps', { numberOfOutputs: 0 });
+  const { listen, last: general } = await wake;
+  const { judge } = await import('./wake');
+  const detector = listen();
 
   // In a silent room nothing is worked out; the last second is kept and looked at once there is sound again.
   let silent = 0;
@@ -110,17 +144,19 @@ const open = async () => {
   const queue: Float32Array[] = [];
   let working = false;
   let rest = 0;
-  let last: Array<[number, number]> = [];
+  let last: Array<[number, number, number]> = [];
   const work = async () => {
     if (working) return;
     working = true;
     try {
       for (let step = queue.shift(); step; step = queue.shift()) {
-        const sure = await detector.push(step);
-        last = [...last.slice(-2), sure];
+        const h = await detector.push(step);
         rest -= 1;
-        if (rest > 0) continue;
-        const what = last.filter((s) => s[1] > SURE.stop).length >= 2 ? 'stop' : last.filter((s) => s[0] > SURE.hey).length >= 2 ? 'hey' : null;
+        if (!h) continue;
+        last = [...last.slice(-2), judge(h, own ?? general)];
+        if (rest > 0 || deaf) continue;
+        const enough = own ? SURE_OWN : SURE;
+        const what = last.filter((s) => s[2] > enough).length >= 2 ? 'stop' : last.filter((s) => s[1] > enough).length >= 2 ? 'hey' : null;
         if (!what) continue;
         rest = 15;
         last = [];
@@ -130,8 +166,7 @@ const open = async () => {
       working = false;
     }
   };
-  node.port.onmessage = (e: MessageEvent<Float32Array>) => {
-    const step = e.data;
+  await inSteps(ctx, stream, (step) => {
     collect(step);
     let peak = 0;
     for (let i = 0; i < step.length; i += 1) peak = Math.max(peak, Math.abs(step[i]));
@@ -144,8 +179,7 @@ const open = async () => {
     queue.push(...held.splice(0), step);
     if (queue.length > 40) queue.splice(0, queue.length - 15); // the computer was asleep or very busy
     work();
-  };
-  ctx.createMediaStreamSource(stream).connect(node);
+  });
   stream.getAudioTracks()[0].onended = () => retry('mic');
   putKept(EARS, 'on');
 };

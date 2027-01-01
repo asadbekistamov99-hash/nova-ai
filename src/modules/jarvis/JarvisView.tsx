@@ -8,6 +8,7 @@ import { explainError } from '../../services/aiAccess';
 import { answerJarvis, askJarvis, clearJarvis, JARVIS_ASK, JARVIS_BUSY, JARVIS_LOG, JARVIS_NOTE, JarvisAsk, JarvisItem } from '../../services/jarvis';
 import { EARS, EarState } from '../../services/ears';
 import { stopNova, TALK, TalkState } from '../../services/talk';
+import { Extras } from './Extras';
 import { AiErrorNote, chip, inputStyle } from '../../components/ai/AiParts';
 import { FreeUsage } from '../../components/FreeUsage';
 
@@ -101,6 +102,7 @@ export const JarvisView: React.FC = () => {
           {t(profile ? 'jarvis.relearn' : 'jarvis.learn')}
         </button>
       </div>
+      <Extras />
       <AiErrorNote error={learnError} />
       <div className="mt-1 empty:hidden"><FreeUsage refresh={busy} /></div>
 
@@ -110,7 +112,7 @@ export const JarvisView: React.FC = () => {
             <p className="text-sm text-slate-300">{t('jarvis.intro')}</p>
             <p className="text-[11px] text-slate-400">{t('jarvis.modeHint')} {t('jarvis.learnHint')}</p>
             <div className="flex flex-col items-start gap-2">
-              {[1, 2, 3, 4].map((n) => (
+              {[1, 2, 3, 4, 5].map((n) => (
                 <button key={n} type="button" onClick={() => setInput(t(`jarvis.example${n}`))} className={`${chip(false)} text-left`}>{t(`jarvis.example${n}`)}</button>
               ))}
             </div>
