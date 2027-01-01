@@ -1,6 +1,6 @@
 {
   "name": "nova-ai",
-  "version": "1.5.2",
+  "version": "1.6.0",
   "description": "NOVA AI - Production-Ready Windows Desktop AI Assistant",
   "main": "dist-electron/boot.js",
   "scripts": {
