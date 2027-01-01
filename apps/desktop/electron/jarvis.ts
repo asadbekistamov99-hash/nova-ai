@@ -15,6 +15,8 @@ interface Host {
   ownClip: (text: string) => void;
   /** To the Windows helper; false when there is none. */
   helper: (c: unknown) => boolean;
+  /** 0 to 100; null when it is not known. */
+  volume: () => number | null;
   music: (what: MusicWish | null) => boolean;
   /** Nova works from the notch: the window is not brought back in front of what the user is doing. */
   quietly: () => boolean;
@@ -365,8 +367,8 @@ export const setUpJarvis = (host: Host) => {
         + "if(-not $hit.Count){'No open window of such a program.'}else{$hit|ForEach-Object{$null=$_.CloseMainWindow();'Asked to close: '+$_.ProcessName}}", 20_000, false) };
     },
     volume: async (args) => {
-      const level = Number(args.level);
-      if (!(level >= 0 && level <= 100)) return { error: 'level must be 0 to 100' };
+      const level = args.change === undefined ? Number(args.level) : Math.max(0, Math.min(100, (host.volume() ?? NaN) + Number(args.change)));
+      if (!(level >= 0 && level <= 100)) return { error: args.change === undefined ? 'level must be 0 to 100' : 'The volume cannot be reached.' };
       if (!host.helper({ c: 'volume', v: level / 100 })) return { error: 'The volume cannot be reached.' };
       host.helper({ c: 'mute', v: level === 0 });
       return { text: `Volume ${level}%` };

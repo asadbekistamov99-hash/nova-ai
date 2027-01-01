@@ -1,6 +1,6 @@
 import { desktop } from './desktop';
 import { answerJarvis, askJarvis, JARVIS_ASK, JARVIS_BUSY, JARVIS_LOG, JARVIS_NOTE, JarvisAsk, JarvisItem } from './jarvis';
-import { stopNova, TALK, TalkState } from './talk';
+import { stopNova, TALK, TALK_TEXT, TalkState } from './talk';
 import { readKept, watchKept } from './useAiTask';
 
 /** What the notch shows of Nova, so that the window of the app can stay closed. */
@@ -41,7 +41,7 @@ const look = (): NovaBar => {
     active,
     // After a click on a button the microphone is no longer waited for.
     at: busy && !ask ? 'working' : talk,
-    you: mine[user]?.text.slice(0, 300) ?? '',
+    you: ((!busy && talk !== 'speaking' && readKept(TALK_TEXT, '').replace(/^.+(?=.{56}$)/s, '…')) || mine[user]?.text || '').slice(-300),
     text: now && now.kind !== 'step' ? now.text.slice(0, 1500) : busy ? readKept(JARVIS_NOTE, '') : '',
     ...(now?.kind === 'step' ? { step: { tool: now.tool ?? '', detail: now.text.split('\n')[0].slice(0, 200) } } : {}),
     ...(now?.kind === 'error' ? { failed: true } : {}),

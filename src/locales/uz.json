@@ -244,7 +244,7 @@
     "errors": {
       "noKey": "API kalit kiritilmagan. Sozlamalar → AI Modellari bo'limida kalitni kiriting.",
       "badKey": "API kalit noto'g'ri yoki unga ruxsat berilmagan.",
-      "limit": "So'rovlar limiti yoki balans tugagan.",
+      "limit": "So'rovlar limiti yoki balans tugagan (eshitish yoki internet aybdor emas). Bepul kalitda bir daqiqadan keyin, kunlik limit tugagan bo'lsa ertaga yana ishlaydi.",
       "offline": "Serverga ulanib bo'lmadi. Internetni tekshiring.",
       "ollamaOffline": "Ollama'ga ulanib bo'lmadi. Kompyuterda Ollama ishlab turganini tekshiring.",
       "noModels": "Mavjud model topilmadi. Ollama uchun avval model yuklab oling.",
@@ -690,7 +690,7 @@
       "working": "Bajaryapman. To'xtatish: \"Stop Nova\"",
       "speaking": "Javob beryapman..."
     },
-    "wakeHint": "Chaqiruv so'zi shu kompyuterning o'zida aniqlanadi. Faqat chaqirganingizdan keyingi gap matnga aylantirish uchun Gemini yoki OpenAI'ga yuboriladi.",
+    "wakeHint": "Chaqiruv so'zi shu kompyuterning o'zida aniqlanadi. Keyingi gap ham, o'zbekcha eshitish modeli yuklangan bo'lsa, shu yerda matnga aylanadi; u ishonmagan yoki boshqa tildagi gap Gemini yoki OpenAI'ga yuboriladi.",
     "speaks": "Ovozli javob",
     "speaksHint": "Javobni Gemini ovozi o'qiydi, buning uchun javob matni unga yuboriladi. U bo'lmasa, Windows ovozi.",
     "sayScreen": "Ekranni boshqarishimga ruxsat berasizmi?",
@@ -765,7 +765,24 @@
         "say": "Matn"
       }
     },
-    "example5": "Yurak anatomiyasi haqida 8 slaydli taqdimot tayyorlab, ish stoliga saqla"
+    "example5": "Yurak anatomiyasi haqida 8 slaydli taqdimot tayyorlab, ish stoliga saqla",
+    "notHeard": "Gapni eshitolmadim. Mikrofonga yaqinroq va aniqroq ayting.",
+    "quick": {
+      "open": "{{name}} ochildi.",
+      "close": "{{name}} yopildi.",
+      "play": "Topdim: {{name}}",
+      "music": "Bajarildi.",
+      "volume": "Ovoz balandligi o'zgardi.",
+      "nothing": "Hozir hech narsa ijro etilmayapti yoki ovozga ulanib bo'lmadi."
+    },
+    "speech": {
+      "none": "O'zbekcha eshitish modeli (174 MB, bir marta): buyruqlaringiz limitsiz va internetsiz, shu kompyuterda matnga aylanadi.",
+      "loading": "Eshitish modeli yuklanmoqda: {{part}}%",
+      "ready": "O'zbekcha nutq shu kompyuterda tushuniladi, limitsiz. Model: mrmuminov/uzbek-fastconformer (CC BY 4.0).",
+      "failed": "Eshitish modeli yuklanmadi yoki ochilmadi. Internet va diskdagi joyni tekshirib, qayta urining.",
+      "get": "Yuklab olish",
+      "remove": "Eshitish modelini o'chirish"
+    }
   },
   "captions": {
     "title": "Jonli tarjima",

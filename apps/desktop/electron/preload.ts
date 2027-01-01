@@ -36,6 +36,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
   onRunCommand: on<string>('run-command'),
   onFileForModule: on<unknown>('file-for-module'),
   remind: (title: string, body: string) => ipcRenderer.send('remind', title, body),
+  speech: {
+    ready: () => ipcRenderer.invoke('speech-ready'),
+    fetch: () => ipcRenderer.invoke('speech-fetch'),
+    read: () => ipcRenderer.invoke('speech-read'),
+    remove: () => ipcRenderer.invoke('speech-remove'),
+    onProgress: on<number>('speech-progress'),
+  },
   captions: {
     start: () => ipcRenderer.send('captions-start'),
     open: (on: boolean) => ipcRenderer.send('captions-open', on),

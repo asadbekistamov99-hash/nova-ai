@@ -11,6 +11,7 @@ import { readSteps, Routine, routineFor, writeTime } from './memory';
 import { buildDeck, Deck, outline, readSlides } from './slides';
 import { decodeText } from '../modules/test/importFile';
 import { languageName, putKept, readKept } from './useAiTask';
+import { quickCommand } from './quick';
 
 export interface JarvisItem {
   id: number;
@@ -238,7 +239,7 @@ const detailOf = (tool: string, args: Record<string, unknown>): string => {
     case 'run': return s(args.command);
     case 'close': return s(args.target);
     case 'music': return s(args.do);
-    case 'volume': return `${s(args.level)}%`;
+    case 'volume': return args.change === undefined ? `${s(args.level)}%` : `${Number(args.change) > 0 ? '+' : ''}${s(args.change)}%`;
     case 'dark': return args.on ? 'on' : 'off';
     case 'remind': return [args.in_minutes !== undefined ? `+${s(args.in_minutes)} min` : s(args.at).replace('T', ' '), args.every === 'once' ? '' : args.every, args.text].filter(Boolean).map(s).join(' · ');
     case 'remember': return s(args.fact);
@@ -382,6 +383,26 @@ const work = async (task: string) => {
       add({ kind: 'say', text: t(/: (error|refused)/.test(result) ? 'jarvis.extras.routinePart' : 'jarvis.extras.routineDone', { name: routine.name }) });
       triggerRobotPulse('SUCCESS', 1500);
       return;
+    }
+    // An everyday command: done at once and without an AI service. What fails goes on to the service.
+    const quick = quickCommand(text);
+    if (quick) {
+      putKept(JARVIS_NOTE, '');
+      setRobotState('PROCESSING');
+      const detail = detailOf(quick.tool, quick.args);
+      const id = add({ kind: 'step', tool: quick.tool, text: detail, state: 'run' });
+      // The user's own words name what is to be done, so only what is risky is asked about.
+      let answer = await carryOut(api, quick.tool, quick.args, detail, signal, true);
+      if (quick.tool === 'close' && /^No open window/.test(answer?.text ?? '')) answer = { error: answer!.text };
+      patch(id, { state: !answer ? 'denied' : answer.error || signal.aborted ? 'failed' : 'done', output: answer?.error ?? answer?.text });
+      if (!answer || signal.aborted) return;
+      if (!answer.error || quick.tool === 'music' || quick.tool === 'volume') {
+        add({ kind: answer.error ? 'error' : 'say', text: t(answer.error ? 'jarvis.quick.nothing' : `jarvis.quick.${quick.tool}`, { name: quick.name }) });
+        triggerRobotPulse('SUCCESS', 1500);
+        return;
+      }
+      putKept(JARVIS_NOTE, t('jarvis.thinking'));
+      setRobotState('THINKING');
     }
     const access = getAccess(getSettings());
     const model = await resolveModel(access);

@@ -9,6 +9,7 @@ import { answerJarvis, askJarvis, clearJarvis, JARVIS_ASK, JARVIS_BUSY, JARVIS_L
 import { EARS, EarState } from '../../services/ears';
 import { stopNova, TALK, TalkState } from '../../services/talk';
 import { Extras } from './Extras';
+import { SpeechModelRow } from '../../components/ai/SpeechModelRow';
 import { AiErrorNote, chip, inputStyle } from '../../components/ai/AiParts';
 import { FreeUsage } from '../../components/FreeUsage';
 
@@ -102,6 +103,7 @@ export const JarvisView: React.FC = () => {
           {t(profile ? 'jarvis.relearn' : 'jarvis.learn')}
         </button>
       </div>
+      <SpeechModelRow />
       <Extras />
       <AiErrorNote error={learnError} />
       <div className="mt-1 empty:hidden"><FreeUsage refresh={busy} /></div>

@@ -4,9 +4,9 @@ import type { createWake, Last } from './wake';
 
 export type EarState = 'off' | 'starting' | 'on' | 'mic' | 'failed';
 export const EARS = 'ears.state';
-/** How sure it has to be, twice within three steps; more with a voice of one's own, which it knows better. */
-const SURE = 0.5;
-const SURE_OWN = 0.7;
+/** How sure it has to be, twice within three steps. Starting unasked is worse than stopping unasked, which is hardly noticed. */
+const SURE = { hey: 0.7, stop: 0.5 };
+const SURE_OWN = { hey: 0.9, stop: 0.7 };
 const RATE = 16000;
 
 let heard: (what: 'hey' | 'stop') => void = () => {};
@@ -68,6 +68,13 @@ export const stopHearing = () => {
   const open = collecting;
   collecting = null;
   open?.finish(null);
+};
+/** What has been said of the sentence so far; null before its first word. */
+export const soFar = (): Float32Array | null => {
+  if (!collecting?.end.spoke) return null;
+  const out = new Float32Array(collecting.steps.length * STEP);
+  collecting.steps.forEach((s, i) => out.set(s, i * STEP));
+  return out;
 };
 export const hasSpoken = () => !!collecting?.end.spoke;
 export const isSpeaking = () => !!collecting?.end.going;
@@ -157,7 +164,7 @@ const open = async () => {
         last = [...last.slice(-2), judge(h, own ?? general)];
         if (rest > 0 || deaf) continue;
         const enough = own ? SURE_OWN : SURE;
-        const what = last.filter((s) => s[2] > enough).length >= 2 ? 'stop' : last.filter((s) => s[1] > enough).length >= 2 ? 'hey' : null;
+        const what = last.filter((s) => s[2] > enough.stop).length >= 2 ? 'stop' : last.filter((s) => s[1] > enough.hey).length >= 2 ? 'hey' : null;
         if (!what) continue;
         rest = 15;
         last = [];

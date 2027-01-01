@@ -4,7 +4,9 @@ import { getSettings } from '../stores/useSettingsStore';
 import { getLanguage, t } from '../stores/useLanguageStore';
 import { explainError } from './aiAccess';
 import { desktop } from './desktop';
-import { hasSpoken, hear, isSpeaking, onHeard, stopHearing } from './ears';
+import { hasSpoken, hear, isSpeaking, onHeard, soFar, stopHearing } from './ears';
+import { canHearHere, hearHere } from './localSpeech';
+import { quickCommand } from './quick';
 import { answerJarvis, askJarvis, JARVIS_ASK, JARVIS_BUSY, JarvisAsk, noteJarvis, onJarvisAsk, stopJarvis } from './jarvis';
 import { isRecording, speechToText } from './recorder';
 import { putKept, readKept } from './useAiTask';
@@ -14,6 +16,8 @@ import { chime, greet, speak, stopSpeaking } from './voice';
 /** off, or what the conversation is at. */
 export type TalkState = 'off' | 'listening' | 'understanding' | 'working' | 'speaking';
 export const TALK = 'talk.state';
+/** What is being said, written down while it is said. */
+export const TALK_TEXT = 'talk.text';
 
 /** The name it was called by, which speech to text often hands on with the sentence. */
 export const CALLED = /^\W*(?:(?:hey|hay|hei|ey|xey|hi|ok|okay|хей|хэй|эй|окей)\W+)?(?:nova|нова)(?:\s*(?:ai|ии))?(?=$|[\s,.!?:])[\s,.!?:]*/i;
@@ -26,8 +30,26 @@ const say = async (text: string) => {
   if (getSettings().novaSpeaks && text) await speak(text);
 };
 
+/** Shows the words as they come, where speech is understood on this computer. */
+const writeAlong = async (own: number, sound: Promise<Blob | null>): Promise<Blob | null> => {
+  let open = canHearHere();
+  const writing = (async () => {
+    while (open) {
+      const heard = soFar();
+      const text = heard && (await hearHere(heard).catch(() => null))?.text;
+      if (open && text && own === round) putKept(TALK_TEXT, text.replace(CALLED, ''));
+      await pause(300);
+    }
+  })();
+  const blob = await sound;
+  open = false;
+  void writing;
+  return blob;
+};
+
 /** One sentence as text; null when nobody spoke. called: right after the name, with music that was paused for it or without. */
 const sentence = async (own: number, patience?: number, called?: 'music' | 'quiet'): Promise<string | null> => {
+  putKept(TALK_TEXT, '');
   putKept(TALK, 'listening');
   setRobotState('LISTENING');
   let sound = hear(patience);
@@ -43,11 +65,14 @@ const sentence = async (own: number, patience?: number, called?: 'music' | 'quie
       sound = hear(patience);
     }
   } else if (own === round) chime(true);
-  const blob = await sound;
+  const blob = await writeAlong(own, sound);
   if (own !== round || !blob) return null;
   putKept(TALK, 'understanding');
   setRobotState('THINKING');
-  return speechToText(blob, getLanguage(), 'plain');
+  return speechToText(blob, getLanguage(), 'plain', (text) => {
+    const quick = quickCommand(text.replace(CALLED, ''));
+    return (!!quick && !quick.guess) || STOP_WORDS.test(text);
+  });
 };
 
 /** "Stop Nova": ends whatever is going on, the conversation as well as the task. */
@@ -79,8 +104,13 @@ const converse = async () => {
       if (own !== round) return;
       if (text === null) break;
       const task = text.replace(CALLED, '').trim();
-      if (STOP_WORDS.test(task)) return stopNova();
+      if (STOP_WORDS.test(task)) {
+        // Said over music that only waits for this talk to end, it means the music.
+        if (music && !/nova|нова/i.test(task)) await desktop()?.jarvis?.do('music', { do: 'pause' }, true, true);
+        return stopNova();
+      }
       if (!task) {
+        noteJarvis(t('jarvis.notHeard'));
         if ((unclear += 1) > 1) break;
         continue;
       }
@@ -90,8 +120,10 @@ const converse = async () => {
       if (own !== round) return;
       putKept(TALK, 'speaking');
       setRobotState('SPEAKING');
-      await say(answer);
+      if (!quickCommand(task)) await say(answer);
       if (own !== round) return;
+      // It listens on only for an answer to its own question; for anything else it is called again.
+      if (!/\?[\s)"»”]*$/.test(answer)) break;
     }
     chime(false);
   } catch (e) {

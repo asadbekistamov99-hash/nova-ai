@@ -26,6 +26,15 @@ interface DesktopApi {
   };
   /** On the notch and as a message of Windows. */
   remind(title: string, body: string): void;
+  /** The Uzbek speech model that works on this computer. */
+  speech: {
+    ready(): Promise<boolean>;
+    /** Downloads and checks it; false when that failed. */
+    fetch(): Promise<boolean>;
+    read(): Promise<Uint8Array | null>;
+    remove(): Promise<void>;
+    onProgress(callback: (share: number) => void): () => void;
+  };
   captions: {
     /** Answers with the event "captions-go", which counts as a click. */
     start(): void;

@@ -1,6 +1,7 @@
 import { AIError, transcribe } from './aiProviders';
 import { getSpeechAccess, resolveModel } from './aiAccess';
 import { getSettings } from '../stores/useSettingsStore';
+import { canHearHere, hearHere } from './localSpeech';
 
 const RATE = 16000;
 
@@ -140,12 +141,32 @@ export const startRecording = async (o: Options): Promise<Recording> => {
 export type SpeechLang = 'uz' | 'en' | 'ru' | 'auto';
 const SPOKEN = { uz: 'Uzbek, written in the Latin alphabet', en: 'English', ru: 'Russian', auto: 'the language that is spoken' };
 
+/** Measured: the surer half of its sentences has one wrong word in ten, the rest four. */
+const SURE = 0.9;
+
 export const speechToText = async (
   blob: Blob, lang: SpeechLang, style: 'plain' | 'polished' | 'meeting' = 'polished',
+  /** A text heard on this computer that is good enough although it was not sure of it. */
+  clear: (text: string) => boolean = () => false,
 ): Promise<string> => {
-  const access = getSpeechAccess(getSettings());
   const wav = await toWav(blob);
   if (wav.size < 44 + RATE * 2 * 0.3) return ''; // under 0.3 s
+  if (lang !== 'uz' || style === 'meeting' || !canHearHere()) return inCloud(wav, lang, style);
+  const here = async () => hearHere(Float32Array.from(new Int16Array(await wav.slice(44).arrayBuffer()), (v) => v / 32768));
+  // Exact words are wanted at once; for a polished text the service is better and this computer steps in.
+  const heard = style === 'plain' ? await here().catch(() => null) : null;
+  if (heard && (!heard.text || heard.sure >= SURE || clear(heard.text))) return heard.text;
+  try {
+    return await inCloud(wav, lang, style);
+  } catch (e) {
+    const text = (heard ?? (await here().catch(() => null)))?.text;
+    if (!text) throw e;
+    return text;
+  }
+};
+
+const inCloud = async (wav: Blob, lang: SpeechLang, style: 'plain' | 'polished' | 'meeting'): Promise<string> => {
+  const access = getSpeechAccess(getSettings());
   const how = {
     plain: 'Write exactly the words that are said.',
     polished:

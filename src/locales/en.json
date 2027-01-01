@@ -244,7 +244,7 @@
     "errors": {
       "noKey": "No API key. Add it under Settings → AI Models.",
       "badKey": "The API key is wrong or lacks access.",
-      "limit": "The request limit or balance is used up.",
+      "limit": "The request limit or balance is used up (the hearing and the connection are fine). With a free key it works again in a minute, or tomorrow if the daily limit is used up.",
       "offline": "Could not reach the server. Check the internet connection.",
       "ollamaOffline": "Could not reach Ollama. Check that it is running on this computer.",
       "noModels": "No models available. For Ollama, download a model first.",
@@ -690,7 +690,7 @@
       "working": "Working. To stop: \"Stop Nova\"",
       "speaking": "Answering..."
     },
-    "wakeHint": "The call is recognised on this computer. Only what you say after it goes to Gemini or OpenAI to become text.",
+    "wakeHint": "The wake word is recognised on this computer. So is the sentence after it, if the Uzbek speech model is downloaded; what it is not sure of, and other languages, go to Gemini or OpenAI.",
     "speaks": "Spoken answers",
     "speaksHint": "A Gemini voice reads the answer, for which its text is sent there. Without it, a Windows voice does.",
     "sayScreen": "May I control the screen?",
@@ -765,7 +765,24 @@
         "say": "Text"
       }
     },
-    "example5": "Make a presentation of 8 slides about the anatomy of the heart and save it on the desktop"
+    "example5": "Make a presentation of 8 slides about the anatomy of the heart and save it on the desktop",
+    "notHeard": "I could not hear that. Please speak closer to the microphone and more clearly.",
+    "quick": {
+      "open": "{{name}} is open.",
+      "close": "{{name}} is closed.",
+      "play": "Found: {{name}}",
+      "music": "Done.",
+      "volume": "The volume is changed.",
+      "nothing": "Nothing is playing, or the sound cannot be reached."
+    },
+    "speech": {
+      "none": "Uzbek speech model (174 MB, once): your commands become text on this computer, without limits or internet.",
+      "loading": "Downloading the speech model: {{part}}%",
+      "ready": "Uzbek speech is understood on this computer, without limits. Model: mrmuminov/uzbek-fastconformer (CC BY 4.0).",
+      "failed": "The speech model could not be downloaded or opened. Check the internet and the free disk space, and try again.",
+      "get": "Download",
+      "remove": "Delete the speech model"
+    }
   },
   "captions": {
     "title": "Live translation",

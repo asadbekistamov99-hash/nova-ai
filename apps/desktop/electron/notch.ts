@@ -110,6 +110,10 @@ let novaActive = false;
 export const novaInNotch = () => novaActive && !!win;
 const keeper = musicKeeper(() => (lastState as { media?: Playing | null } | null)?.media ?? null, (c) => command(c));
 export const music = keeper.wish;
+export const volumeNow = (): number | null => {
+  const now = (lastState as { volume?: number } | null)?.volume ?? -1;
+  return now < 0 ? null : Math.round(now * 100);
+};
 
 export const toggleNotch = () => {
   if (!win) return;

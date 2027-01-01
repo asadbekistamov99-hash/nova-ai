@@ -183,6 +183,37 @@ export const listModels = async (access: ProviderAccess, signal?: AbortSignal): 
   return first ? [first, ...models.filter((m) => m !== first)] : models;
 };
 
+/** When each Gemini model may be asked again. */
+const full = new Map<string, number>();
+let others: { key: string; names: string[] } | null = null;
+/** Google counts the free requests of every model by itself, so when one is used up the next can still answer. */
+const withRoom = async <T,>(access: ProviderAccess, model: string, signal: AbortSignal | undefined, ask: (model: string) => Promise<T>): Promise<T> => {
+  const rests = (name: string) => (full.get(`${access.apiKey} ${name}`) ?? 0) > Date.now();
+  let first: unknown;
+  const tried = new Set<string>();
+  for (let name: string | undefined = model; name && tried.size < 4;) {
+    if (!rests(name)) {
+      tried.add(name);
+      try {
+        return await ask(name);
+      } catch (e) {
+        const limit = e instanceof AIError && e.code === 'limit';
+        // What a stand-in cannot do says nothing about the model that was chosen.
+        if (!limit && (!first || signal?.aborted)) throw e;
+        first ??= e;
+        full.set(`${access.apiKey} ${name}`, Date.now() + (limit && /per ?day/i.test((e as AIError).detail) ? 3600_000 : 60_000));
+      }
+    }
+    if (others?.key !== access.apiKey) {
+      const names = (await listModels(access, signal).catch(() => [] as string[])).filter((n) => /^gemini-[\d.a-z-]*flash/.test(n));
+      others = { key: access.apiKey, names };
+    }
+    name = others.names.find((n) => !tried.has(n) && !rests(n));
+  }
+  if (first) throw first;
+  return ask(model); // all of them rest: the service says so itself
+};
+
 export const sendChat = async (
   access: ProviderAccess, model: string, messages: AIMessage[], signal?: AbortSignal,
   /** JSON schema of the reply; only Ollama is held to it. */
@@ -191,9 +222,9 @@ export const sendChat = async (
   let text: string | undefined;
   let truncated = false;
   if (access.type === 'gemini') {
-    const data = await request(access, `${GEMINI}/models/${encodeURIComponent(model)}:generateContent`, {
+    const data = await withRoom(access, model, signal, (name) => request(access, `${GEMINI}/models/${encodeURIComponent(name)}:generateContent`, {
       contents: messages.map((m) => ({ role: m.role === 'user' ? 'user' : 'model', parts: [...(m.images ?? []).map(geminiFile), { text: m.content }] })),
-    }, signal);
+    }, signal));
     text = data?.candidates?.[0]?.content?.parts?.filter((p: any) => !p.thought).map((p: any) => p.text ?? '').join('');
     truncated = data?.candidates?.[0]?.finishReason === 'MAX_TOKENS';
   } else if (access.type === 'openai' || access.type === 'experiential') {

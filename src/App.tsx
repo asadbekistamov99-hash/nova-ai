@@ -30,6 +30,7 @@ import { startEars, stopEars } from './services/ears';
 import { setUpTalk, talking } from './services/talk';
 import { setUpReminders } from './services/reminders';
 import { setUpNovaBar } from './services/novaBar';
+import { setUpSpeech } from './services/localSpeech';
 import { setUpCaptions } from './services/captions';
 import { RangCards } from './components/RangCards';
 import { desktop } from './services/desktop';
@@ -72,6 +73,7 @@ export const App: React.FC = () => {
   useEffect(setUpTalk, []);
   useEffect(() => setUpReminders(talking), []);
   useEffect(setUpCaptions, []);
+  useEffect(setUpSpeech, [language]);
   useEffect(setUpNovaBar, []);
   useEffect(() => {
     if (!settings.wakeWord || !desktop()) return;
