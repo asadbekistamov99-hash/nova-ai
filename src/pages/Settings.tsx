@@ -148,10 +148,10 @@ export const Settings: React.FC = () => {
                   id={key}
                   type="password"
                   value={settings[key]}
-                  onChange={(e) => updateSettings({ [key]: e.target.value })}
+                  onChange={(e) => updateSettings({ [key]: e.target.value.replace(/[^\x21-\x7e]/g, '') })} // spaces come along when copying
                   className="w-full bg-[#050b1a] text-xs text-white border border-nova-border rounded-xl px-3 py-2 focus:outline-none"
                 />
-                <p className="text-[10px] text-slate-400 mt-1 select-text">{t('settings.getKey', { url })}</p>
+                <p className="text-[10px] text-slate-400 mt-1 select-text">{t('settings.getKey', { url })}{key === 'gemini_api_key' && ` · ${t('settings.geminiKey')}`}</p>
                 {key === 'experiential_api_key' && (
                   <div className="mt-2 space-y-2">
                     <label className="flex items-start gap-2 text-xs text-slate-200">

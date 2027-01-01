@@ -23,7 +23,7 @@ export interface ProviderAccess {
   freeOnly?: boolean;
 }
 
-export type AIErrorCode = 'noKey' | 'badKey' | 'limit' | 'freeLimit' | 'noFree' | 'payment' | 'offline' | 'ollamaOffline' | 'noModels' | 'empty' | 'noSpeech' | 'speechPrivate' | 'noVision' | 'tooLong' | 'busyServer' | 'other';
+export type AIErrorCode = 'noKey' | 'badKey' | 'authKey' | 'limit' | 'freeLimit' | 'noFree' | 'payment' | 'offline' | 'ollamaOffline' | 'noModels' | 'empty' | 'noSpeech' | 'speechPrivate' | 'noVision' | 'tooLong' | 'busyServer' | 'other';
 
 /** The code has a translation under askAi.errors.*; detail is the provider's own wording. */
 export class AIError extends Error {
@@ -107,7 +107,8 @@ const request = async (access: ProviderAccess, url: string, body?: unknown, sign
   if (!response.ok) {
     const detail = String(data?.error?.message ?? data?.error ?? `HTTP ${response.status}`);
     const badKey = response.status === 401 || response.status === 403 || /api key not valid/i.test(detail);
-    throw new AIError(badKey ? 'badKey' : data?.error?.code === 'free_limit_reached' || (response.status === 429 && access.freeOnly) ? 'freeLimit' : response.status === 402 ? 'payment' : response.status === 429 ? 'limit' : [502, 503, 529].includes(response.status) ? 'busyServer' : 'other', detail);
+    // Google's newer keys begin with "AQ." and are refused for more reasons than a typing mistake.
+    throw new AIError(badKey ? (access.type === 'gemini' && access.apiKey.startsWith('AQ.') ? 'authKey' : 'badKey') : data?.error?.code === 'free_limit_reached' || (response.status === 429 && access.freeOnly) ? 'freeLimit' : response.status === 402 ? 'payment' : response.status === 429 ? 'limit' : [502, 503, 529].includes(response.status) ? 'busyServer' : 'other', detail);
   }
   return data;
 };
